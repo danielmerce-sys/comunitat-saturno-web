@@ -58,7 +58,7 @@ const I18N = {
     residentCol: 'Llogater',
     save: 'Desar canvis',
     savedOk: 'Canvis desats correctament.',
-    newPin: 'Nova contrasenya (mínim 6 caràcters, opcional)',
+    newPin: 'Nova contrasenya (mínim 10 caràcters, opcional)',
     downloadCert: 'Generar certificat al corrent de pagament',
     importCsv: 'Importar CSV de CaixaBankNow',
     processFolder: 'Processar carpeta Banco/Pendents',
@@ -393,7 +393,7 @@ const I18N = {
     derramaNoLink: 'Sense vincular',
     err_EMAIL_EMPTY: 'Introdueix el teu correu electrònic primer.',
     err_EMAIL_NOT_FOUND: 'Aquest correu no figura a la llista de propietaris.',
-    err_INVALID_PIN: 'El PIN o codi introduït no és correcte.',
+    err_INVALID_PIN: 'La contrasenya o el codi no són correctes. Si has demanat un codi, fes servir el de l\'últim correu.',
     err_USER_INACTIVE: 'Aquest usuari està desactivat. Contacta amb la junta.',
     err_TOO_MANY_ATTEMPTS: 'Massa intents fallits. Espera 5 minuts abans de tornar-ho a provar.',
     err_PIN_LENGTH_INVALID: 'El PIN ha de tenir entre 4 i 12 caràcters.',
@@ -402,6 +402,9 @@ const I18N = {
     err_TIMEOUT: 'El servidor triga massa a respondre. Torna-ho a provar en uns segons.',
     err_NETWORK: 'Error de connexió amb el servidor. Comprova la xarxa i torna-ho a provar.',
     err_UNAUTHORIZED: 'Has d\'iniciar sessió per continuar.',
+    err_EMAIL_INVALID: 'El correu electrònic no té un format vàlid. Revisa\'l.',
+    err_FORBIDDEN: 'No tens permís per fer aquesta acció.',
+    err_LOAD_FAILED: 'No s\'han pogut carregar o desar les dades. Torna-ho a provar d\'aquí a una estona.',
     err_SERVER_BUSY: 'El servidor està processant un altre canvi. Torna-ho a provar en uns segons.',
     err_OTP_COOLDOWN: 'Ja s\'ha enviat un codi fa poc. Espera 1 minut abans de demanar-ne un altre.',
     err_ACTA_LOCKED: 'Aquesta acta ja està aprovada o tancada i no es pot modificar.',
@@ -410,7 +413,7 @@ const I18N = {
     fontSizeLabel: 'Mida de lletra',
     themeLabel: 'Tema',
     changePassword: 'Canviar contrasenya',
-    changePasswordDesc: 'Introdueix una nova contrasenya (mínim 6 caràcters) per accedir al portal.'
+    changePasswordDesc: 'Introdueix una nova contrasenya (mínim 10 caràcters) per accedir al portal.'
   },
   es: {
     appTitle: 'Comunitat Saturno',
@@ -471,7 +474,7 @@ const I18N = {
     residentCol: 'Inquilino',
     save: 'Guardar cambios',
     savedOk: 'Cambios guardados correctamente.',
-    newPin: 'Nueva contraseña (mínimo 6 caracteres, opcional)',
+    newPin: 'Nueva contraseña (mínimo 10 caracteres, opcional)',
     downloadCert: 'Generar certificado al corriente de pago',
     importCsv: 'Importar CSV de CaixaBankNow',
     processFolder: 'Procesar carpeta Banco/Pendents',
@@ -806,7 +809,7 @@ const I18N = {
     derramaNoLink: 'Sin vincular',
     err_EMAIL_EMPTY: 'Introduce tu correo electrónico primero.',
     err_EMAIL_NOT_FOUND: 'Este correo no figura en la lista de propietarios.',
-    err_INVALID_PIN: 'El PIN o código introducido no es correcto.',
+    err_INVALID_PIN: 'La contraseña o el código no son correctos. Si has pedido un código, usa el del último correo.',
     err_USER_INACTIVE: 'Este usuario está desactivado. Contacta con la junta.',
     err_TOO_MANY_ATTEMPTS: 'Demasiados intentos fallidos. Espera 5 minutos.',
     err_PIN_LENGTH_INVALID: 'El PIN debe tener entre 4 y 12 caracteres.',
@@ -815,6 +818,9 @@ const I18N = {
     err_TIMEOUT: 'El servidor tarda demasiado en responder. Inténtalo de nuevo en unos segundos.',
     err_NETWORK: 'Error de conexión con el servidor. Comprueba la red e inténtalo de nuevo.',
     err_UNAUTHORIZED: 'Debes iniciar sesión para continuar.',
+    err_EMAIL_INVALID: 'El correo electrónico no tiene un formato válido. Revísalo.',
+    err_FORBIDDEN: 'No tienes permiso para hacer esta acción.',
+    err_LOAD_FAILED: 'No se han podido cargar o guardar los datos. Inténtalo de nuevo en un rato.',
     err_SERVER_BUSY: 'El servidor está procesando otro cambio. Inténtalo de nuevo en unos segundos.',
     err_OTP_COOLDOWN: 'Ya se ha enviado un código hace poco. Espera 1 minuto antes de pedir otro.',
     err_ACTA_LOCKED: 'Esta acta ya está aprobada o cerrada y no se puede modificar.',
@@ -823,7 +829,7 @@ const I18N = {
     fontSizeLabel: 'Tamaño de letra',
     themeLabel: 'Tema',
     changePassword: 'Cambiar contraseña',
-    changePasswordDesc: 'Introduce una nueva contraseña (mínimo 6 caracteres) para acceder al portal.'
+    changePasswordDesc: 'Introduce una nueva contraseña (mínimo 10 caracteres) para acceder al portal.'
   }
 };
 
@@ -832,10 +838,36 @@ function t(key) {
   return (I18N[lang] && I18N[lang][key]) || I18N.ca[key] || key;
 }
 
+/**
+ * Converts technical or English error messages (Supabase, PostgREST, network)
+ * into one of the app's error codes, so the user always sees a translated message.
+ * @param {string} codeOrMsg
+ * @returns {string} An error code (without the err_ prefix) or the original text.
+ */
+function normalizeErrCode(codeOrMsg) {
+  const raw = String(codeOrMsg || '').replace(/^Error:\s*/, '').trim();
+  if (/^[A-Z][A-Z0-9_]+$/.test(raw)) return raw;
+  const rules = [
+    [/jwt expired|invalid jwt|jwt.*(malformed|invalid)|PGRST30[13]|refresh token|auth session missing/i, 'SESSION_EXPIRED'],
+    [/invalid login credentials|token has expired or is invalid|otp.*(expired|invalid)|invalid.*(otp|token)/i, 'INVALID_PIN'],
+    [/email rate limit|for security purposes, you can only request|over_email_send_rate_limit/i, 'OTP_COOLDOWN'],
+    [/too many requests|rate limit/i, 'TOO_MANY_ATTEMPTS'],
+    [/unable to validate email|invalid format|email address .* is invalid/i, 'EMAIL_INVALID'],
+    [/row-level security|permission denied|not allowed/i, 'FORBIDDEN'],
+    [/timed? ?out|aborterror|signal is aborted/i, 'TIMEOUT'],
+    [/failed to fetch|networkerror|load failed|network request failed|fetch failed/i,
+      (typeof navigator !== 'undefined' && navigator.onLine === false) ? 'OFFLINE' : 'NETWORK']
+  ];
+  for (const [re, code] of rules) {
+    if (re.test(raw)) return code;
+  }
+  return raw;
+}
+
 function tErr(codeOrMsg) {
-  const key = 'err_' + String(codeOrMsg || '').replace(/^Error:\s*/, '').trim();
+  const code = normalizeErrCode(codeOrMsg);
   const lang = window.STATE ? window.STATE.lang : 'ca';
-  return (I18N[lang] && I18N[lang][key]) || codeOrMsg;
+  return (I18N[lang] && I18N[lang]['err_' + code]) || String(codeOrMsg || '').replace(/^Error:\s*/, '');
 }
 
 const VAL_ES = {

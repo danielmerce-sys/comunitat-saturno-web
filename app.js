@@ -258,9 +258,9 @@ function validatePasswordPair(id1, id2, hintId) {
   if (!inp1 || !inp2) return true;
   const v1 = inp1.value;
   const v2 = inp2.value;
-  const tooShort = v1.length > 0 && v1.length < 6;
+  const tooShort = v1.length > 0 && v1.length < 10;
   const mismatch = v2.length > 0 && v1 !== v2;
-  const isOk = v1.length >= 6 && v1 === v2;
+  const isOk = v1.length >= 10 && v1 === v2;
 
   inp1.classList.toggle('is-invalid', tooShort);
   inp1.classList.toggle('is-valid', isOk);
@@ -532,6 +532,12 @@ async function doRequestCode() {
   if (!email) {
     msg.style.color = 'var(--danger)';
     msg.textContent = t('err_EMAIL_EMPTY');
+    document.getElementById('login-email').focus();
+    return;
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    msg.style.color = 'var(--danger)';
+    msg.textContent = t('err_EMAIL_INVALID');
     document.getElementById('login-email').focus();
     return;
   }
@@ -935,11 +941,13 @@ function toolbarHtml_(title) {
 
 function onGasError(err, opts) {
   const raw = (err && err.message) ? err.message : String(err || 'Error');
-  if (raw.includes('SESSION_EXPIRED') || raw.includes('UNAUTHORIZED')) {
-    doLogout(tErr(raw));
+  const code = typeof normalizeErrCode === 'function' ? normalizeErrCode(raw) : raw;
+  if (code === 'SESSION_EXPIRED' || code === 'UNAUTHORIZED' || raw.includes('SESSION_EXPIRED') || raw.includes('UNAUTHORIZED')) {
+    doLogout(tErr(code));
     return;
   }
-  const msg = tErr(raw);
+  // Errors from the database (thrown by must()) that have no translation get a generic message.
+  const msg = (err && err.label && code === raw.replace(/^Error:\s*/, '')) ? tErr('LOAD_FAILED') : tErr(code);
   const main = document.getElementById('main-content');
   const hasSkeleton = main && main.querySelector('[data-loading-skeleton="1"], .loading-bar');
   if (main && !hasSkeleton && !(opts && opts.replaceMain)) {
