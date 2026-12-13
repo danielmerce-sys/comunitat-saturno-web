@@ -5,7 +5,6 @@ registerActions({
   'create-work-from-point': (el) => runCreateWorkFromPoint(el, el.dataset.punt),
   'modal-edit-point': (el) => modalEditPoint(el.dataset.reunio, el.dataset.punt),
   'delete-point': (el) => runDeletePoint(el.dataset.punt),
-  'move-meeting': (el) => moveMeeting(el.dataset.reunio, Number(el.dataset.dir)),
   'print-acta': (el) => printActa(el.dataset.reunio),
   'modal-add-point': (el) => modalAddPoint(el.dataset.reunio, el.dataset.meetingAddition === 'true'),
   'modal-import-topics': (el) => modalImportTopicsToMeeting(el.dataset.reunio),
@@ -90,7 +89,12 @@ function decisionBadge_(dec) {
   if (dec === 'Aprovat') return `<span class="badge badge-ok">${escapeHtml(t('approvedLabel'))}</span>`;
   if (dec === 'No aprovat') return `<span class="badge badge-danger">${escapeHtml(t('notApprovedLabel'))}</span>`;
   if (dec === 'Ajornat') return `<span class="badge badge-warn">${escapeHtml(t('deferredLabel'))}</span>`;
+  if (dec === 'Informatiu') return `<span class="badge badge-info">${escapeHtml(t('infoOnlyLabel'))}</span>`;
   return `<span class="badge">${escapeHtml(t('pendingLabel'))}</span>`;
+}
+
+function pointsLabel_(n) {
+  return `${n} ${t(n === 1 ? 'pointSingular' : 'pointsCount')}`;
 }
 
 function execBadge_(estat) {
@@ -99,32 +103,38 @@ function execBadge_(estat) {
   return `<span class="badge">${escapeHtml(t('notDoneLabel'))}</span>`;
 }
 
+// Etapes d'una reunió: 0 esborrany, 1 convocada, 2 celebrada (acta per aprovar), 3 acta aprovada.
+// "Convocatoria_Validada" és un estat antic: es tracta com a esborrany.
+function isConvDraft_(estat) {
+  return estat === 'Esborrany_Convocatoria' || estat === 'Convocatoria_Validada';
+}
+
+function isActaApproved_(estat) {
+  return estat === 'Acta_Aprovada' || estat === 'Tancada';
+}
+
+function meetingStage_(estat) {
+  if (estat === 'Convocada') return 1;
+  if (estat === 'Acta_Esborrany') return 2;
+  if (isActaApproved_(estat)) return 3;
+  return 0;
+}
+
 function meetingStatusBadge_(estat) {
-  const lbl = tMeetingStatus(estat);
-  if (estat === 'Acta_Aprovada' || estat === 'Tancada') return `<span class="badge badge-ok">${escapeHtml(lbl)}</span>`;
-  if (estat === 'Convocatoria_Validada') return `<span class="badge badge-info">${escapeHtml(lbl)}</span>`;
-  if (estat === 'Acta_Esborrany' || estat === 'Convocada') return `<span class="badge badge-warn">${escapeHtml(lbl)}</span>`;
-  return `<span class="badge">${escapeHtml(lbl)}</span>`;
+  const cls = ['', 'badge-info', 'badge-warn', 'badge-ok'][meetingStage_(estat)];
+  return `<span class="badge ${cls}">${escapeHtml(tMeetingStatus(estat))}</span>`;
 }
 
 function meetingStepperHtml_(estat) {
-  const isActa = (estat === 'Acta_Esborrany' || estat === 'Acta_Aprovada' || estat === 'Tancada');
-  const steps = isActa
-    ? [
-        { key: 'Acta_Esborrany', label: t('stepActaDraft') },
-        { key: 'Acta_Aprovada', label: t('stepActaApproved') }
-      ]
-    : [
-        { key: 'Esborrany_Convocatoria', label: t('stepDraft') },
-        { key: 'Convocatoria_Validada', label: t('stepValidated') },
-        { key: 'Convocada', label: t('stepCalled') }
-      ];
-  const curIdx = estat === 'Tancada' ? 1 : Math.max(0, steps.findIndex(s => s.key === estat));
+  const steps = [t('stepDraft'), t('stepCalled'), t('stepHeld'), t('stepActaApproved')];
+  const cur = meetingStage_(estat);
+  const finished = cur === steps.length - 1;
   return `<div class="stepper" aria-label="${escapeHtml(t('colStatus'))}">
-    ${steps.map((st, i) => {
-      const cls = i < curIdx ? 'is-done' : (i === curIdx ? 'is-current' : '');
-      const mark = i < curIdx ? icon('check') : `${i + 1}.`;
-      return `${i > 0 ? '<span class="step-sep">›</span>' : ''}<span class="step-item ${cls}">${mark} ${escapeHtml(st.label)}</span>`;
+    ${steps.map((label, i) => {
+      const done = i < cur || (finished && i === cur);
+      const cls = done ? 'is-done' : (i === cur ? 'is-current' : '');
+      const mark = done ? icon('check') : `${i + 1}.`;
+      return `${i > 0 ? '<span class="step-sep">›</span>' : ''}<span class="step-item ${cls}">${mark} ${escapeHtml(label)}</span>`;
     }).join('')}
   </div>`;
 }
@@ -137,24 +147,6 @@ function switchMeetingsTab(tab) {
 function setComplianceFilter(filter) {
   window._mtCompFilter = filter;
   if (window.STATE.cache.meetings) renderMeetings_(window.STATE.cache.meetings);
-}
-
-function moveMeeting(idReunio, dir) {
-  const mt = window.STATE.cache.meetings;
-  if (!mt || !Array.isArray(mt.reunions)) return;
-  const idx = mt.reunions.findIndex(r => r.idReunio === idReunio);
-  const target = idx + dir;
-  if (idx === -1 || target < 0 || target >= mt.reunions.length) return;
-  const arr = mt.reunions.slice();
-  const tmp = arr[idx];
-  arr[idx] = arr[target];
-  arr[target] = tmp;
-  mt.reunions = arr;
-  mt.hasCustomOrder = true;
-  saveDataCache_();
-  renderMeetings_(mt);
-  const order = arr.map(r => r.idReunio);
-  callApi('saveMeetingsOrder', window.STATE.token, order).catch(() => {});
 }
 
 function moveMeetingPoint(idReunio, idPunt, dir) {
@@ -178,52 +170,7 @@ function moveMeetingPoint(idReunio, idPunt, dir) {
   callApi('reorderMeetingPoints', window.STATE.token, orderedIds).catch(err => onGasError(err));
 }
 
-function resetMeetingsOrder() {
-  const mt = window.STATE.cache.meetings;
-  if (!mt || !Array.isArray(mt.reunions)) return;
-  mt.reunions = mt.reunions.slice().sort((a, b) => {
-    const cmp = String(b.data || '').localeCompare(String(a.data || ''));
-    if (cmp !== 0) return cmp;
-    return (b.rowNumber || 0) - (a.rowNumber || 0);
-  });
-  mt.hasCustomOrder = false;
-  saveDataCache_();
-  renderMeetings_(mt);
-  callApi('saveMeetingsOrder', window.STATE.token, []).catch(() => {});
-}
-
 function initMeetingsDragDrop_() {
-  const list = document.getElementById('meetings-list');
-  if (list && list.querySelectorAll('details.md-accordion[draggable="true"]').length > 1) {
-    initDragReorder_({
-      container: list,
-      itemSelector: 'details.md-accordion[data-meeting-id]',
-      handleSelector: '.md-accordion-summary .md-drag-handle',
-      onReorder: (container) => {
-        const mt = window.STATE.cache.meetings;
-        if (!mt || !Array.isArray(mt.reunions)) return;
-        const newVisibleOrder = Array.from(container.querySelectorAll('details.md-accordion[data-meeting-id]'))
-          .map(el => el.getAttribute('data-meeting-id'))
-          .filter(Boolean);
-        const visibleSet = new Set(newVisibleOrder);
-        const byId = {};
-        mt.reunions.forEach(r => { byId[r.idReunio] = r; });
-        let vi = 0;
-        mt.reunions = mt.reunions.map(r => visibleSet.has(r.idReunio) ? byId[newVisibleOrder[vi++]] : r);
-        mt.hasCustomOrder = true;
-        saveDataCache_();
-        const cards = Array.from(container.querySelectorAll('details.md-accordion[data-meeting-id]'));
-        cards.forEach((card, i) => {
-          const btns = card.querySelectorAll('.md-accordion-right button[onclick*="moveMeeting"]');
-          if (btns[0]) btns[0].disabled = (i === 0);
-          if (btns[1]) btns[1].disabled = (i === cards.length - 1);
-        });
-        const order = mt.reunions.map(r => r.idReunio);
-        callApi('saveMeetingsOrder', window.STATE.token, order).catch(() => {});
-      }
-    });
-  }
-
   document.querySelectorAll('.point-list[data-meeting-id]').forEach(pointList => {
     if (pointList.querySelectorAll('.point-card[data-punt-id][draggable="true"]').length < 2) return;
     initDragReorder_({
@@ -264,112 +211,129 @@ function renderMeetings_(res) {
     window._activeMeetingRoomId = null;
   }
 
-  const tab = window._mtTab || 'TOPICS';
-  const compFilter = window._mtCompFilter || 'ALL';
-  const reunions = res.reunions || [];
+  const tab = ['REUNIONS', 'TOPICS', 'ACORDS', 'DOCS'].includes(window._mtTab) ? window._mtTab : 'REUNIONS';
+  const accFilter = window._mtCompFilter || 'PENDING';
   const worksById = {};
   (res.works || []).forEach(w => { worksById[w.id] = w; });
 
-  const convocatoriesList = reunions.filter(r => r.estat === 'Esborrany_Convocatoria' || r.estat === 'Convocada' || r.estat === 'Convocatoria_Validada');
-  const actesList = reunions.filter(r => r.estat === 'Acta_Esborrany' || r.estat === 'Acta_Aprovada' || r.estat === 'Tancada');
+  // Una sola llista de reunions, ordenada per data (la més recent a dalt).
+  // Els veïns no veuen les convocatòries que encara són esborrany.
+  const reunions = (res.reunions || [])
+    .filter(r => res.isBoard || !isConvDraft_(r.estat))
+    .slice()
+    .sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')));
   const openTopicsCount = (res.topics || []).filter(tp => tp.estat === 'Obert').length;
 
-  let gTotal = 0, gFets = 0, gPct = 0;
-  if (res.globalCompliance) {
-    gTotal = res.globalCompliance.total || 0;
-    gFets = res.globalCompliance.done || 0;
-    gPct = res.globalCompliance.pct || 0;
-  } else {
-    const approvedActas = reunions.filter(r => r.estat === 'Acta_Aprovada' || r.estat === 'Tancada');
-    approvedActas.forEach(r => {
-      (r.punts || []).forEach(p => {
-        if (p.decisio === 'Aprovat' && p.requereixActuacio) {
-          gTotal++;
-          if (p.estatExecucio === 'Fet') gFets++;
-        }
-      });
+  // Acords: punts aprovats d'actes aprovades que requereixen fer alguna cosa.
+  const acords = [];
+  reunions.filter(r => isActaApproved_(r.estat)).forEach(r => {
+    (r.punts || []).forEach(p => {
+      if (p.decisio === 'Aprovat' && p.requereixActuacio) acords.push({ r, p });
     });
-    gPct = gTotal > 0 ? Math.round((gFets / gTotal) * 100) : 0;
-  }
+  });
+  const acordsPending = acords.filter(a => a.p.estatExecucio !== 'Fet');
+  const gTotal = acords.length;
+  const gFets = gTotal - acordsPending.length;
+  const gPct = gTotal > 0 ? Math.round((gFets / gTotal) * 100) : 0;
+  const todayIso = new Date().toISOString().slice(0, 10);
 
-  const renderPointCard_ = (r, pt, isApprovedActa, ptIdx = 0, ptTotal = 0) => {
-    const canReorder = res.isBoard && (r.estat === 'Esborrany_Convocatoria' || r.estat === 'Convocada') && ptTotal > 1;
-    const ptHasActa = (r.estat === 'Acta_Esborrany' || r.estat === 'Acta_Aprovada' || r.estat === 'Tancada');
+  const renderPointCard_ = (r, pt, opts = {}) => {
+    const stage = meetingStage_(r.estat);
+    const isApprovedActa = stage === 3;
+    const ptHasActa = stage >= 2;
+    const canReorder = res.isBoard && stage <= 1 && (opts.total || 0) > 1;
+    const docsCount = (pt.docs || []).length;
+    const overdue = isApprovedActa && pt.decisio === 'Aprovat' && pt.requereixActuacio && pt.estatExecucio !== 'Fet' && pt.dataLimit && pt.dataLimit < todayIso;
     return `
     <div class="point-card" ${canReorder ? `data-punt-id="${escapeHtml(pt.idPunt)}" draggable="true"` : ''}>
+      ${opts.showMeeting ? `<div class="point-card-meta" style="margin-bottom:4px;"><button type="button" class="btn btn-sm" style="padding:2px 8px;font-size:12px;" data-action="focus-meeting" data-id="${escapeHtml(r.idReunio)}">${icon('meetings')} ${escapeHtml(t('meetingOfLabel'))} ${escapeHtml(formatShortDate_(r.data))}</button></div>` : ''}
       <div class="point-card-header">
-        <div class="point-card-title">${canReorder ? `<span class="md-drag-handle" title="Arrossegar / Arrastrar">⋮⋮</span>` : ''}${pt.ordre}. ${escapeHtml(pt.titol)} ${pt.afegitEnReunio ? `<span class="badge badge-info">${escapeHtml(t('addedInMeetingBadge'))}</span>` : ''}</div>
+        <div class="point-card-title">${canReorder ? `<span class="md-drag-handle" title="Arrossegar / Arrastrar">⋮⋮</span>` : ''}${opts.showMeeting ? '' : `${pt.ordre}. `}${escapeHtml(pt.titol)} ${pt.afegitEnReunio ? `<span class="badge badge-info">${escapeHtml(t('addedInMeetingBadge'))}</span>` : ''}</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
           ${canReorder ? `
-            <button type="button" class="btn btn-sm btn-icon" data-action="move-meeting-point" data-reunio="${escapeHtml(r.idReunio)}" data-punt="${escapeHtml(pt.idPunt)}" data-dir="-1" ${ptIdx === 0 ? 'disabled' : ''} aria-label="Moure punt amunt">${icon('chevron-up')}</button>
-            <button type="button" class="btn btn-sm btn-icon" data-action="move-meeting-point" data-reunio="${escapeHtml(r.idReunio)}" data-punt="${escapeHtml(pt.idPunt)}" data-dir="1" ${ptIdx === ptTotal - 1 ? 'disabled' : ''} aria-label="Moure punt avall">${icon('chevron-down')}</button>
+            <button type="button" class="btn btn-sm btn-icon" data-action="move-meeting-point" data-reunio="${escapeHtml(r.idReunio)}" data-punt="${escapeHtml(pt.idPunt)}" data-dir="-1" ${opts.idx === 0 ? 'disabled' : ''} aria-label="${escapeHtml(t('movePointUp'))}">${icon('chevron-up')}</button>
+            <button type="button" class="btn btn-sm btn-icon" data-action="move-meeting-point" data-reunio="${escapeHtml(r.idReunio)}" data-punt="${escapeHtml(pt.idPunt)}" data-dir="1" ${opts.idx === opts.total - 1 ? 'disabled' : ''} aria-label="${escapeHtml(t('movePointDown'))}">${icon('chevron-down')}</button>
           ` : ''}
-          ${ptHasActa ? decisionBadge_(pt.decisio) : ''}
+          ${ptHasActa && !opts.showMeeting ? decisionBadge_(pt.decisio) : ''}
+          ${overdue ? `<span class="badge badge-danger">${escapeHtml(t('overdueLabel'))}</span>` : ''}
           ${isApprovedActa && pt.decisio === 'Aprovat' && pt.requereixActuacio ? execBadge_(pt.estatExecucio) : ''}
         </div>
       </div>
       ${pt.descripcio ? `<div class="point-card-desc">${escapeHtml(pt.descripcio)}</div>` : ''}
       ${pt.detallAcord ? `<div class="point-card-desc"><strong>${escapeHtml(t('agreementDetailLabel'))}:</strong> ${escapeHtml(pt.detallAcord)}</div>` : ''}
       ${(pt.votsFavor != null || pt.votsContra != null || pt.abstencions != null) ? `<div class="point-card-meta">${escapeHtml(t('votesFavor'))}: ${pt.votsFavor ?? 0} · ${escapeHtml(t('votesAgainst'))}: ${pt.votsContra ?? 0} · ${escapeHtml(t('votesAbstain'))}: ${pt.abstencions ?? 0}</div>` : ''}
-      <div class="point-card-meta">
+      ${(pt.responsable || pt.dataLimit || pt.dataCompliment) ? `<div class="point-card-meta">
         ${pt.responsable ? `<span>${escapeHtml(t('responsibleLabel'))}: ${escapeHtml(pt.responsable)}</span>` : ''}
         ${pt.dataLimit ? `<span>· ${escapeHtml(t('dueDateLabel'))}: ${escapeHtml(formatShortDate_(pt.dataLimit))}</span>` : ''}
         ${pt.dataCompliment ? `<span>· ${escapeHtml(t('doneLabel'))}: ${escapeHtml(formatShortDate_(pt.dataCompliment))}</span>` : ''}
-      </div>
+      </div>` : ''}
       <div class="point-card-actions">
         ${res.isBoard && isApprovedActa && pt.decisio === 'Aprovat' && pt.requereixActuacio ? `
           <button type="button" class="btn btn-sm ${pt.estatExecucio === 'Fet' ? 'btn-tonal-ok' : ''}"
             aria-pressed="${pt.estatExecucio === 'Fet'}"
             aria-label="${escapeHtml(pt.estatExecucio === 'Fet' ? t('notDoneLabel') : t('doneLabel'))}: ${escapeHtml(pt.titol)}"
             data-action="toggle-point-done" data-punt="${escapeHtml(pt.idPunt)}" data-next="${pt.estatExecucio === 'Fet' ? 'No fet' : 'Fet'}">
-            ${pt.estatExecucio === 'Fet' ? icon('check-circle') + ' ' + escapeHtml(t('doneLabel')) : icon('check') + ' ' + escapeHtml(t('doneLabel'))}
+            ${pt.estatExecucio === 'Fet' ? icon('check-circle') + ' ' + escapeHtml(t('doneLabel')) : icon('check') + ' ' + escapeHtml(t('markDoneBtn'))}
           </button>` : ''}
-        <button type="button" class="btn btn-sm" data-ent-type="Punt_Reunio" data-ent-id="${escapeHtml(pt.idPunt)}" data-ent-title="${escapeHtml(pt.titol)}" onclick="modalEntityDocs(this.dataset.entType, this.dataset.entId, this.dataset.entTitle)">
-          ${icon('paperclip')} ${escapeHtml(t('docsLinked'))} (${(pt.docs || []).length})
-        </button>
+        ${res.isBoard || docsCount > 0 ? `<button type="button" class="btn btn-sm" data-ent-type="Punt_Reunio" data-ent-id="${escapeHtml(pt.idPunt)}" data-ent-title="${escapeHtml(pt.titol)}" onclick="modalEntityDocs(this.dataset.entType, this.dataset.entId, this.dataset.entTitle)" aria-label="${escapeHtml(t('docsLinked'))} (${docsCount})">
+          ${icon('paperclip')} ${docsCount > 0 ? `${escapeHtml(t('docsLinked'))} (${docsCount})` : ''}
+        </button>` : ''}
         ${pt.idActuacioObra ? pt.idActuacioObra.split(',').map(s => s.trim()).filter(Boolean).map(wId => {
           const w = worksById[wId];
           const wLabel = w ? w.titol : wId;
           return `<button type="button" class="btn btn-sm btn-tonal-ok" data-action="focus-work" data-id="${escapeHtml(wId)}" title="${escapeHtml(t('workLinkedBadge'))}">${icon('works')} ${escapeHtml(wLabel)}</button>`;
-        }).join('') : (res.isBoard && ptHasActa && pt.requereixActuacio ? `<button type="button" class="btn btn-sm" data-action="create-work-from-point" data-punt="${escapeHtml(pt.idPunt)}">${icon('works')} ${escapeHtml(t('convertToWorkBtn'))}</button>` : '')}
+        }).join('') : (res.isBoard && isApprovedActa && pt.decisio === 'Aprovat' && pt.requereixActuacio ? `<button type="button" class="btn btn-sm" data-action="create-work-from-point" data-punt="${escapeHtml(pt.idPunt)}">${icon('works')} ${escapeHtml(t('convertToWorkBtn'))}</button>` : '')}
         ${res.isBoard ? `<button type="button" class="btn btn-sm btn-icon" data-action="modal-edit-point" data-reunio="${escapeHtml(r.idReunio)}" data-punt="${escapeHtml(pt.idPunt)}" aria-label="${escapeHtml(t('editField'))}">${icon('edit')}</button>` : ''}
-        ${res.isBoard && !isApprovedActa && r.estat !== 'Convocatoria_Validada' ? `<button type="button" class="btn btn-sm btn-icon" data-action="delete-point" data-punt="${escapeHtml(pt.idPunt)}" aria-label="${escapeHtml(t('deleteBtn'))}">${icon('trash')}</button>` : ''}
+        ${res.isBoard && !isApprovedActa ? `<button type="button" class="btn btn-sm btn-icon" data-action="delete-point" data-punt="${escapeHtml(pt.idPunt)}" aria-label="${escapeHtml(t('deleteBtn'))}">${icon('trash')}</button>` : ''}
       </div>
     </div>`;
   };
 
-  const renderMeetingCard = (r, idx, listLen, applyPointFilter) => {
-    const allPunts = r.punts || [];
-    const hasActa = (r.estat === 'Acta_Esborrany' || r.estat === 'Acta_Aprovada' || r.estat === 'Tancada');
-    const isApprovedActa = (r.estat === 'Acta_Aprovada' || r.estat === 'Tancada');
-    const isDraft = r.estat === 'Esborrany_Convocatoria';
-    const isCalled = r.estat === 'Convocada';
-    const isValidated = r.estat === 'Convocatoria_Validada';
-    const isActaDraft = r.estat === 'Acta_Esborrany';
+  // Text i botó del pas següent, segons on és la reunió (només per a la Junta).
+  const nextStepHtml_ = (r) => {
+    const stage = meetingStage_(r.estat);
+    const id = escapeHtml(r.idReunio);
+    let text = '';
+    let btn = '';
+    if (stage === 0) {
+      text = t('nextStepDraft');
+      btn = `<button type="button" class="btn btn-sm btn-primary" data-action="modal-send-convocatoria" data-reunio="${id}" data-resend="false">${icon('file')} ${escapeHtml(t('sendConvBtn'))}</button>`;
+    } else if (stage === 1) {
+      text = t('nextStepCalled');
+      btn = `<button type="button" class="btn btn-sm btn-primary" data-action="open-meeting-room" data-reunio="${id}">${icon('meetings')} ${escapeHtml(t('startMeetingBtn'))}</button>`;
+    } else if (stage === 2) {
+      text = t('nextStepActaDraft');
+      btn = `<button type="button" class="btn btn-sm btn-primary" data-action="approve-acta" data-reunio="${id}">${icon('lock')} ${escapeHtml(t('approveAndSendActaBtn'))}</button>`;
+    } else {
+      return '';
+    }
+    return `
+      <div style="margin-top:12px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-low);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div style="font-size:13px;"><strong>${escapeHtml(t('nextStepLabel'))}:</strong> ${escapeHtml(text)}</div>
+        ${btn}
+      </div>`;
+  };
 
-    const punts = applyPointFilter && compFilter !== 'ALL'
-      ? allPunts.filter(pt => {
-          if (!pt.requereixActuacio || pt.decisio !== 'Aprovat') return false;
-          if (compFilter === 'PENDING') return pt.estatExecucio !== 'Fet';
-          if (compFilter === 'DONE') return pt.estatExecucio === 'Fet';
-          return true;
-        })
-      : allPunts;
+  const renderMeetingCard = (r, isOpen) => {
+    const allPunts = r.punts || [];
+    const stage = meetingStage_(r.estat);
+    const hasActa = stage >= 2;
+    const id = escapeHtml(r.idReunio);
 
     let pointsHtml = '';
-    if (punts.length === 0) {
-      pointsHtml = `<div class="empty-state">${escapeHtml(allPunts.length === 0 ? t('addPoint') : t('noCompliancePoints'))}</div>`;
-    } else if (hasActa && compFilter === 'ALL') {
-      const approvedPts = punts.filter(p => p.decisio === 'Aprovat');
-      const rejectedPts = punts.filter(p => p.decisio === 'No aprovat');
-      const deferredPts = punts.filter(p => p.decisio === 'Ajornat');
-      const otherPts = punts.filter(p => p.decisio !== 'Aprovat' && p.decisio !== 'No aprovat' && p.decisio !== 'Ajornat');
+    if (allPunts.length === 0) {
+      pointsHtml = `<div class="empty-state">${escapeHtml(t('noPointsYet'))}</div>`;
+    } else if (hasActa) {
+      const approvedPts = allPunts.filter(p => p.decisio === 'Aprovat');
+      const rejectedPts = allPunts.filter(p => p.decisio === 'No aprovat');
+      const deferredPts = allPunts.filter(p => p.decisio === 'Ajornat');
+      const otherPts = allPunts.filter(p => p.decisio !== 'Aprovat' && p.decisio !== 'No aprovat' && p.decisio !== 'Ajornat');
       const groupBlock = (lbl, badgeCls, arr) => arr.length === 0 ? '' : `
         <div style="margin-top:10px;">
           <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px;display:flex;align-items:center;gap:6px;">
             <span class="badge ${badgeCls}">${escapeHtml(lbl)} (${arr.length})</span>
           </div>
-          <div class="point-list" style="margin-top:4px;">${arr.map(pt => renderPointCard_(r, pt, isApprovedActa)).join('')}</div>
+          <div class="point-list" style="margin-top:4px;">${arr.map(pt => renderPointCard_(r, pt)).join('')}</div>
         </div>`;
       pointsHtml =
         groupBlock(t('approvedPointsSection'), 'badge-ok', approvedPts) +
@@ -377,142 +341,142 @@ function renderMeetings_(res) {
         groupBlock(t('deferredPointsSection'), 'badge-warn', deferredPts) +
         groupBlock(t('infoPointsSection'), '', otherPts);
     } else {
-      pointsHtml = `<div class="point-list" data-meeting-id="${escapeHtml(r.idReunio)}">${punts.map((pt, pIdx) => renderPointCard_(r, pt, isApprovedActa, pIdx, punts.length)).join('')}</div>`;
+      pointsHtml = `
+        <div style="font-size:13px;font-weight:700;margin-top:14px;">${escapeHtml(t('meetingAgendaTitle'))}</div>
+        <div class="point-list" data-meeting-id="${id}">${allPunts.map((pt, pIdx) => renderPointCard_(r, pt, { idx: pIdx, total: allPunts.length })).join('')}</div>`;
+    }
+
+    const secondary = [];
+    if (res.isBoard) {
+      if (stage <= 1) {
+        secondary.push(`<button type="button" class="btn btn-sm" data-action="modal-add-point" data-reunio="${id}">${icon('plus')} ${escapeHtml(t('addPoint'))}</button>`);
+        secondary.push(`<button type="button" class="btn btn-sm" data-action="modal-import-topics" data-reunio="${id}">${icon('plus')} ${escapeHtml(t('importTopicsBtn'))}</button>`);
+      }
+      if (stage === 1) secondary.push(`<button type="button" class="btn btn-sm" data-action="modal-send-convocatoria" data-reunio="${id}" data-resend="true">${icon('edit')} ${escapeHtml(t('modifyResendConvBtn'))}</button>`);
+      if (stage === 2) secondary.push(`<button type="button" class="btn btn-sm" data-action="open-meeting-room" data-reunio="${id}">${icon('edit')} ${escapeHtml(t('reviewActaBtn'))}</button>`);
+      if (stage <= 2) {
+        secondary.push(`<button type="button" class="btn btn-sm btn-icon" data-action="modal-edit-meeting" data-reunio="${id}" aria-label="${escapeHtml(t('editMeetingLabel'))}" title="${escapeHtml(t('editMeetingLabel'))}">${icon('edit')}</button>`);
+        secondary.push(`<button type="button" class="btn btn-sm btn-icon" data-action="delete-meeting" data-reunio="${id}" aria-label="${escapeHtml(t('deleteMeetingLabel'))}" title="${escapeHtml(t('deleteMeetingLabel'))}">${icon('trash')}</button>`);
+      }
     }
 
     const isFocusedMeeting = window._focusMeetingId && window._focusMeetingId === r.idReunio;
-    const canReorderMeeting = res.isBoard && listLen > 1;
     return `
-      <details class="card md-accordion ${isFocusedMeeting ? 'row-highlight' : ''}" data-meeting-id="${escapeHtml(r.idReunio)}" ${canReorderMeeting ? 'draggable="true"' : ''} ${isFocusedMeeting || idx === 0 ? 'open' : ''}>
+      <details class="card md-accordion ${isFocusedMeeting ? 'row-highlight' : ''}" data-meeting-id="${id}" ${isFocusedMeeting || isOpen ? 'open' : ''}>
         <summary class="md-accordion-summary">
           <div class="md-accordion-title">
-            ${canReorderMeeting ? `<span class="md-drag-handle" title="Arrossegar / Arrastrar" onclick="event.preventDefault(); event.stopPropagation();">⋮⋮</span>` : ''}
             <span>${icon('meetings')} ${escapeHtml(formatShortDate_(r.data))} · ${escapeHtml(tVal(r.tipus))}</span>
             ${meetingStatusBadge_(r.estat)}
-            ${r.convocatoriaVersio > 0 && !hasActa ? `<span class="badge">v${r.convocatoriaVersio}</span>` : ''}
+            ${stage === 1 && r.convocatoriaVersio > 1 ? `<span class="badge" title="${escapeHtml(t('rectifiedConvTitle'))}">v${r.convocatoriaVersio}</span>` : ''}
           </div>
           <div class="md-accordion-right">
-            ${r.stats && r.stats.total > 0 && hasActa ? `
+            ${r.stats && r.stats.total > 0 && stage === 3 ? `
               <div class="progress-wrap" title="${escapeHtml(t('complianceRate'))}">
                 <div class="progress-track" role="progressbar" aria-valuenow="${r.stats.percentatge}" aria-valuemin="0" aria-valuemax="100" aria-label="${escapeHtml(t('complianceRate'))}">
                   <div class="progress-fill ${r.stats.percentatge === 100 ? 'is-complete' : ''}" style="width:${r.stats.percentatge}%;"></div>
                 </div>
-                <span class="progress-label">${r.stats.fets}/${r.stats.total} (${r.stats.percentatge}%)</span>
+                <span class="progress-label">${r.stats.fets}/${r.stats.total}</span>
               </div>` : ''}
-            <span class="badge">${allPunts.length} ${escapeHtml(t('pointsCount'))}</span>
-            ${res.isBoard && listLen > 1 ? `
-              <button type="button" class="btn btn-sm btn-icon" data-action="move-meeting" data-stop-propagation="true" data-reunio="${escapeHtml(r.idReunio)}" data-dir="-1" ${idx === 0 ? 'disabled' : ''} aria-label="Moure amunt">${icon('chevron-up')}</button>
-              <button type="button" class="btn btn-sm btn-icon" data-action="move-meeting" data-stop-propagation="true" data-reunio="${escapeHtml(r.idReunio)}" data-dir="1" ${idx === listLen - 1 ? 'disabled' : ''} aria-label="Moure avall">${icon('chevron-down')}</button>
-            ` : ''}
+            <span class="badge">${escapeHtml(pointsLabel_(allPunts.length))}</span>
             <span class="md-accordion-chevron" aria-hidden="true">${icon('chevron-down')}</span>
           </div>
         </summary>
         <div class="md-accordion-body">
-          ${meetingStepperHtml_(r.estat)}
-          ${isCalled && r.convocatoriaVersio > 1 && r.convocatoriaMotiuCanvi ? `<div style="margin-top:10px;padding:8px 12px;border-radius:8px;background:var(--warning-bg);color:var(--warning);font-size:12px;"><strong>v${r.convocatoriaVersio}:</strong> ${escapeHtml(r.convocatoriaMotiuCanvi)}</div>` : ''}
+          <div style="padding-top:12px;">${meetingStepperHtml_(r.estat)}</div>
+          ${stage === 1 && r.convocatoriaVersio > 1 && r.convocatoriaMotiuCanvi ? `<div style="margin-top:10px;padding:8px 12px;border-radius:8px;background:var(--warning-bg);color:var(--warning);font-size:12px;"><strong>v${r.convocatoriaVersio}:</strong> ${escapeHtml(r.convocatoriaMotiuCanvi)}</div>` : ''}
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-top:12px;">
             <div style="font-size:13px;color:var(--muted);">
               ${escapeHtml(r.hora || '-')} · ${escapeHtml(r.lloc || '-')}
-              ${r.assistents ? ` · ${escapeHtml(r.assistents)}` : ''}
+              ${hasActa && r.assistents ? ` · ${escapeHtml(t('attendeesLabel'))}: ${escapeHtml(r.assistents)}` : ''}
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               ${r.docConvUrl ? `<a class="btn btn-sm" href="${escapeHtml(safeUrl_(r.docConvUrl))}" target="_blank" rel="noopener">${icon('file')} ${escapeHtml(t('viewConvDoc'))} ${icon('external-link')}</a>` : ''}
               ${r.docActaUrl ? `<a class="btn btn-sm" href="${escapeHtml(safeUrl_(r.docActaUrl))}" target="_blank" rel="noopener">${icon('file')} ${escapeHtml(t('viewActaDoc'))} ${icon('external-link')}</a>` : ''}
-              ${hasActa ? `<button type="button" class="btn btn-sm" data-action="print-acta" data-reunio="${escapeHtml(r.idReunio)}">${icon('file')} ${escapeHtml(t('printActaPdf'))}</button>` : ''}
+              ${hasActa ? `<button type="button" class="btn btn-sm" data-action="print-acta" data-reunio="${id}">${icon('file')} ${escapeHtml(t('printActaPdf'))}</button>` : ''}
             </div>
           </div>
-
-          ${res.isBoard ? `
-            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
-              ${(isDraft || isCalled) ? `<button type="button" class="btn btn-sm" data-action="modal-add-point" data-reunio="${escapeHtml(r.idReunio)}">${icon('plus')} ${escapeHtml(t('addPoint'))}</button>` : ''}
-              ${(isDraft || isCalled) ? `<button type="button" class="btn btn-sm" data-action="modal-import-topics" data-reunio="${escapeHtml(r.idReunio)}">${icon('plus')} ${escapeHtml(t('importTopicsBtn'))}</button>` : ''}
-              ${isDraft ? `<button type="button" class="btn btn-sm btn-primary" data-action="validate-convocatoria" data-reunio="${escapeHtml(r.idReunio)}">${icon('check-circle')} ${escapeHtml(t('validateConvBtn'))}</button>` : ''}
-              ${isValidated ? `<button type="button" class="btn btn-sm btn-primary" data-action="modal-send-convocatoria" data-reunio="${escapeHtml(r.idReunio)}" data-resend="false">${icon('file')} ${escapeHtml(t('sendConvBtn'))}</button>` : ''}
-              ${isValidated ? `<button type="button" class="btn btn-sm" data-action="reopen-convocatoria" data-reunio="${escapeHtml(r.idReunio)}">${icon('refresh')} ${escapeHtml(t('reopenConvBtn'))}</button>` : ''}
-              ${isCalled ? `<button type="button" class="btn btn-sm btn-primary" data-action="open-meeting-room" data-reunio="${escapeHtml(r.idReunio)}">${icon('meetings')} ${escapeHtml(t('openMeetingRoomBtn'))}</button>` : ''}
-              ${isCalled ? `<button type="button" class="btn btn-sm" data-action="modal-send-convocatoria" data-reunio="${escapeHtml(r.idReunio)}" data-resend="true">${icon('edit')} ${escapeHtml(t('modifyResendConvBtn'))}</button>` : ''}
-              ${isActaDraft ? `<button type="button" class="btn btn-sm" data-action="open-meeting-room" data-reunio="${escapeHtml(r.idReunio)}">${icon('edit')} ${escapeHtml(t('meetingRoomTitle'))}</button>` : ''}
-              ${isActaDraft ? `<button type="button" class="btn btn-sm btn-primary" data-action="approve-acta" data-reunio="${escapeHtml(r.idReunio)}">${icon('lock')} ${escapeHtml(t('approveAndSendActaBtn'))}</button>` : ''}
-              ${!isApprovedActa && !isValidated ? `<button type="button" class="btn btn-sm btn-icon" data-action="modal-edit-meeting" data-reunio="${escapeHtml(r.idReunio)}" aria-label="${escapeHtml(t('editField'))}">${icon('edit')}</button>` : ''}
-              ${!isApprovedActa ? `<button type="button" class="btn btn-sm btn-icon" data-action="delete-meeting" data-reunio="${escapeHtml(r.idReunio)}" aria-label="${escapeHtml(t('deleteBtn'))}">${icon('trash')}</button>` : ''}
-            </div>` : ''}
-
+          ${res.isBoard ? nextStepHtml_(r) : ''}
+          ${secondary.length ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">${secondary.join('')}</div>` : ''}
           ${pointsHtml}
         </div>
       </details>`;
   };
 
   let tabHtml = '';
-  const guideMap = {
+  const guideMap = res.isBoard ? {
+    REUNIONS: t('guideMeetingsBoard'),
     TOPICS: t('guideTopics'),
-    CONVOCATORIES: t('guideConvocatories'),
-    ACTES: t('guideActes'),
+    ACORDS: t('guideAgreementsBoard'),
+    DOCS: t('guideDocs')
+  } : {
+    REUNIONS: t('guideMeetingsNeighbour'),
+    TOPICS: t('guideTopicsNeighbour'),
+    ACORDS: t('guideAgreementsNeighbour'),
     DOCS: t('guideDocs')
   };
   const guideHtml = `<p style="margin:0 0 12px;font-size:13px;color:var(--muted);">${escapeHtml(guideMap[tab] || '')}</p>`;
 
-  if (tab === 'TOPICS') {
+  if (tab === 'REUNIONS') {
+    // S'obre la primera reunió que encara no està tancada; si no n'hi ha, la més recent.
+    const firstActive = reunions.find(r => meetingStage_(r.estat) < 3) || reunions[0];
+    const openId = firstActive ? firstActive.idReunio : null;
+    const nextMeeting = reunions.filter(r => r.estat === 'Convocada' && String(r.data || '') >= todayIso)
+      .sort((a, b) => String(a.data || '').localeCompare(String(b.data || '')))[0];
+    const neighbourNext = !res.isBoard && nextMeeting ? `
+      <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div>
+          <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--muted);">${escapeHtml(t('nextMeetingLabel'))}</div>
+          <div style="font-weight:700;font-size:16px;margin-top:2px;">${escapeHtml(formatShortDate_(nextMeeting.data))} · ${escapeHtml(nextMeeting.hora || '')} · ${escapeHtml(nextMeeting.lloc || '')}</div>
+        </div>
+        ${nextMeeting.docConvUrl ? `<a class="btn btn-sm btn-primary" href="${escapeHtml(safeUrl_(nextMeeting.docConvUrl))}" target="_blank" rel="noopener">${icon('file')} ${escapeHtml(t('viewConvDoc'))} ${icon('external-link')}</a>` : ''}
+      </div>` : '';
+    const boardBar = res.isBoard ? `
+      <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <h3 style="margin:0;">${escapeHtml(t('tabMeetings'))} (${reunions.length})</h3>
+        <button type="button" class="btn btn-sm btn-primary" onclick="modalNewMeeting()">${icon('plus')} ${escapeHtml(t('newMeetingBtn'))}</button>
+      </div>` : '';
+    tabHtml = guideHtml + neighbourNext + boardBar + (reunions.length === 0
+      ? `<div class="empty-state"><p style="margin:0;">${escapeHtml(t('noMeetingsYet'))}</p></div>`
+      : `<div id="meetings-list">${reunions.map(r => renderMeetingCard(r, r.idReunio === openId)).join('')}</div>`);
+  } else if (tab === 'TOPICS') {
     const topicsList = res.topics || [];
     tabHtml = guideHtml + `
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
           <h3 style="margin:0;">${escapeHtml(t('tabTopics'))} (${topicsList.length})</h3>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-sm" onclick="modalNewTopic()">${icon('plus')} ${escapeHtml(t('proposeTopic'))}</button>
+            <button type="button" class="btn btn-sm ${res.isBoard ? '' : 'btn-primary'}" onclick="modalNewTopic()">${icon('plus')} ${escapeHtml(t('proposeTopic'))}</button>
             ${res.isBoard ? `<button type="button" class="btn btn-sm btn-primary" onclick="createConvFromSelectedTopics()">${icon('meetings')} ${escapeHtml(t('createConvFromTopics'))}</button>` : ''}
           </div>
         </div>
         <div class="table-wrap" style="margin-top:10px;">
           <table class="mobile-cards">
             <thead><tr>${res.isBoard ? `<th style="width:32px;"></th>` : ''}<th>${escapeHtml(t('colTitle'))}</th><th>${escapeHtml(t('colProposedBy'))}</th><th>${escapeHtml(t('colPriority'))}</th><th>${escapeHtml(t('colStatus'))}</th><th>${escapeHtml(t('docsLinked'))}</th>${res.isBoard ? `<th>${escapeHtml(t('colActions'))}</th>` : ''}</tr></thead>
-            <tbody>${topicsList.length === 0 ? `<tr><td colspan="${res.isBoard ? 7 : 5}" class="empty-state">—</td></tr>` : topicsList.map(tp => `<tr>${res.isBoard ? `<td data-label=""><input type="checkbox" class="mt-topic-select-cb" value="${escapeHtml(tp.id)}" ${tp.estat === 'Obert' ? 'checked' : ''} ${tp.estat === 'Resolt' ? 'disabled' : ''} aria-label="${escapeHtml(tp.titol)}"></td>` : ''}<td data-label="${escapeHtml(t('colTitle'))}"><strong>${escapeHtml(tp.titol)}</strong>${tp.detall ? `<div style="font-size:12px;color:var(--muted);">${escapeHtml(tp.detall)}</div>` : ''}</td><td data-label="${escapeHtml(t('colProposedBy'))}">${escapeHtml(tp.proposatPer)}</td><td data-label="${escapeHtml(t('colPriority'))}">${escapeHtml(tVal(tp.prioritat))}</td><td data-label="${escapeHtml(t('colStatus'))}"><span class="badge">${escapeHtml(tVal(tp.estat))}</span>${tp.idReunio ? ` <button type="button" class="btn btn-sm" style="padding:2px 8px;font-size:11px;" data-action="focus-meeting" data-id="${escapeHtml(tp.idReunio)}">${icon('meetings')}</button>` : ''}</td><td data-label="${escapeHtml(t('docsLinked'))}"><button type="button" class="btn btn-sm" data-ent-type="Tema_Pendent" data-ent-id="${escapeHtml(tp.id)}" data-ent-title="${escapeHtml(tp.titol)}" onclick="modalEntityDocs(this.dataset.entType, this.dataset.entId, this.dataset.entTitle)">${icon('paperclip')} (${(tp.docs || []).length})</button></td>${res.isBoard ? `<td data-label="" style="white-space:nowrap;"><button type="button" class="btn btn-sm btn-icon" data-tid="${escapeHtml(tp.id || tp.rowNumber)}" onclick="modalEditTopic(this.dataset.tid, 'meetings')" aria-label="${escapeHtml(t('editField'))}">${icon('edit')}</button> <button type="button" class="btn btn-sm btn-icon" data-tid="${escapeHtml(tp.id || tp.rowNumber)}" onclick="runDeleteTopic(this.dataset.tid, 'meetings')" aria-label="${escapeHtml(t('deleteBtn'))}">${icon('trash')}</button></td>` : ''}</tr>`).join('')}</tbody>
+            <tbody>${topicsList.length === 0 ? `<tr><td colspan="${res.isBoard ? 7 : 5}" class="empty-state">—</td></tr>` : topicsList.map(tp => `<tr>${res.isBoard ? `<td data-label=""><input type="checkbox" class="mt-topic-select-cb" value="${escapeHtml(tp.id)}" ${tp.estat === 'Resolt' ? 'disabled' : ''} aria-label="${escapeHtml(tp.titol)}"></td>` : ''}<td data-label="${escapeHtml(t('colTitle'))}"><strong>${escapeHtml(tp.titol)}</strong>${tp.detall ? `<div style="font-size:12px;color:var(--muted);">${escapeHtml(tp.detall)}</div>` : ''}</td><td data-label="${escapeHtml(t('colProposedBy'))}">${escapeHtml(tp.proposatPer)}</td><td data-label="${escapeHtml(t('colPriority'))}">${escapeHtml(tVal(tp.prioritat))}</td><td data-label="${escapeHtml(t('colStatus'))}"><span class="badge">${escapeHtml(tVal(tp.estat))}</span>${tp.idReunio ? ` <button type="button" class="btn btn-sm" style="padding:2px 8px;font-size:11px;" data-action="focus-meeting" data-id="${escapeHtml(tp.idReunio)}" aria-label="${escapeHtml(t('viewMeetingLabel'))}" title="${escapeHtml(t('viewMeetingLabel'))}">${icon('meetings')}</button>` : ''}</td><td data-label="${escapeHtml(t('docsLinked'))}"><button type="button" class="btn btn-sm" data-ent-type="Tema_Pendent" data-ent-id="${escapeHtml(tp.id)}" data-ent-title="${escapeHtml(tp.titol)}" onclick="modalEntityDocs(this.dataset.entType, this.dataset.entId, this.dataset.entTitle)">${icon('paperclip')} (${(tp.docs || []).length})</button></td>${res.isBoard ? `<td data-label="" style="white-space:nowrap;"><button type="button" class="btn btn-sm btn-icon" data-tid="${escapeHtml(tp.id || tp.rowNumber)}" onclick="modalEditTopic(this.dataset.tid, 'meetings')" aria-label="${escapeHtml(t('editField'))}">${icon('edit')}</button> <button type="button" class="btn btn-sm btn-icon" data-tid="${escapeHtml(tp.id || tp.rowNumber)}" onclick="runDeleteTopic(this.dataset.tid, 'meetings')" aria-label="${escapeHtml(t('deleteBtn'))}">${icon('trash')}</button></td>` : ''}</tr>`).join('')}</tbody>
           </table>
         </div>
       </div>`;
-  } else if (tab === 'CONVOCATORIES') {
-    if (convocatoriesList.length === 0) {
-      tabHtml = guideHtml + `
-        <div class="empty-state">
-          <p style="margin-top:0;">${escapeHtml(t('noConvocatoriesYet'))}</p>
-          ${res.isBoard ? `<button type="button" class="btn btn-primary" onclick="modalNewMeeting()">${icon('plus')} ${escapeHtml(t('newConvocatoria'))}</button>` : ''}
-        </div>`;
-    } else {
-      const convBar = res.isBoard ? `
-        <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-          <h3 style="margin:0;">${escapeHtml(t('tabConvocatories'))} (${convocatoriesList.length})</h3>
-          <button type="button" class="btn btn-sm btn-primary" onclick="modalNewMeeting()">${icon('plus')} ${escapeHtml(t('newConvocatoria'))}</button>
-        </div>` : '';
-      tabHtml = guideHtml + convBar + `<div id="meetings-list">${convocatoriesList.map((r, idx) => renderMeetingCard(r, idx, convocatoriesList.length, false)).join('')}</div>`;
-    }
-  } else if (tab === 'ACTES') {
-    const boardActesActions = (res.isBoard && res.hasCustomOrder) ? `
-      <div style="display:flex;gap:8px;flex-wrap:wrap;${gTotal > 0 ? 'margin-top:12px;' : ''}">
-        <button type="button" class="btn btn-sm" onclick="resetMeetingsOrder()">${icon('refresh')} ${escapeHtml(t('resetMeetingsOrder'))}</button>
-      </div>` : '';
-    const summaryHtml = (gTotal > 0 || res.isBoard) ? `
+  } else if (tab === 'ACORDS') {
+    const shown = accFilter === 'DONE' ? acords.filter(a => a.p.estatExecucio === 'Fet')
+      : accFilter === 'ALL' ? acords : acordsPending;
+    const summaryHtml = `
       <div class="card">
-        ${gTotal > 0 ? `
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
-            <div>
-              <div style="font-weight:700;font-size:15px;">${escapeHtml(t('globalCompliance'))}</div>
-              <div style="font-size:13px;color:var(--muted);">${gFets} / ${gTotal} (${gPct}%)</div>
-            </div>
-            <div class="filter-pills" style="margin:0;">
-              <button type="button" class="pill-btn ${compFilter === 'ALL' ? 'active' : ''}" onclick="setComplianceFilter('ALL')">${escapeHtml(t('allStatuses'))}</button>
-              <button type="button" class="pill-btn ${compFilter === 'PENDING' ? 'active' : ''}" onclick="setComplianceFilter('PENDING')">${escapeHtml(t('pendingLabel'))} (${gTotal - gFets})</button>
-              <button type="button" class="pill-btn ${compFilter === 'DONE' ? 'active' : ''}" onclick="setComplianceFilter('DONE')">${escapeHtml(t('doneLabel'))} (${gFets})</button>
-            </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
+          <div>
+            <div style="font-weight:700;font-size:15px;">${escapeHtml(t('globalCompliance'))}</div>
+            <div style="font-size:13px;color:var(--muted);">${gFets} / ${gTotal} (${gPct}%)</div>
           </div>
-          <div class="progress-track" style="height:10px;"><div class="progress-fill ${gPct === 100 ? 'is-complete' : ''}" style="width:${gPct}%;"></div></div>
-        ` : ''}
-        ${boardActesActions}
-      </div>` : '';
-
-    if (actesList.length === 0) {
-      tabHtml = guideHtml + `${summaryHtml}<div class="empty-state"><p style="margin:0;">${escapeHtml(t('noActesYet'))}</p></div>`;
-    } else {
-      tabHtml = guideHtml + summaryHtml + `<div id="meetings-list">${actesList.map((r, idx) => renderMeetingCard(r, idx, actesList.length, true)).join('')}</div>`;
-    }
+          <div class="filter-pills" style="margin:0;">
+            <button type="button" class="pill-btn ${accFilter === 'PENDING' ? 'active' : ''}" onclick="setComplianceFilter('PENDING')">${escapeHtml(t('pendingLabel'))} (${acordsPending.length})</button>
+            <button type="button" class="pill-btn ${accFilter === 'DONE' ? 'active' : ''}" onclick="setComplianceFilter('DONE')">${escapeHtml(t('doneLabel'))} (${gFets})</button>
+            <button type="button" class="pill-btn ${accFilter === 'ALL' ? 'active' : ''}" onclick="setComplianceFilter('ALL')">${escapeHtml(t('allStatuses'))}</button>
+          </div>
+        </div>
+        <div class="progress-track" style="height:10px;"><div class="progress-fill ${gPct === 100 ? 'is-complete' : ''}" style="width:${gPct}%;"></div></div>
+      </div>`;
+    tabHtml = guideHtml + summaryHtml + (shown.length === 0
+      ? `<div class="empty-state"><p style="margin:0;">${escapeHtml(gTotal === 0 ? t('noAgreementsYet') : t('noCompliancePoints'))}</p></div>`
+      : `<div class="card"><div class="point-list">${shown.map(a => renderPointCard_(a.r, a.p, { showMeeting: true })).join('')}</div></div>`);
   } else {
     const searchQ = String(window._docsSearch || '').trim().toLowerCase();
     const yearFilter = window._docsYear || 'ALL';
@@ -633,9 +597,9 @@ function renderMeetings_(res) {
   document.getElementById('main-content').innerHTML = `
     ${toolbarHtml_(t('navMeetings'))}
     <div class="filter-pills" role="tablist" aria-label="${escapeHtml(t('navMeetings'))}">
-      <button type="button" role="tab" aria-selected="${tab === 'TOPICS'}" class="pill-btn ${tab === 'TOPICS' ? 'active' : ''}" onclick="switchMeetingsTab('TOPICS')">1. ${escapeHtml(t('tabTopics'))} (${openTopicsCount})</button>
-      <button type="button" role="tab" aria-selected="${tab === 'CONVOCATORIES'}" class="pill-btn ${tab === 'CONVOCATORIES' ? 'active' : ''}" onclick="switchMeetingsTab('CONVOCATORIES')">2. ${escapeHtml(t('tabConvocatories'))} (${convocatoriesList.length})</button>
-      <button type="button" role="tab" aria-selected="${tab === 'ACTES'}" class="pill-btn ${tab === 'ACTES' ? 'active' : ''}" onclick="switchMeetingsTab('ACTES')">3. ${escapeHtml(t('tabActes'))} (${actesList.length})</button>
+      <button type="button" role="tab" aria-selected="${tab === 'REUNIONS'}" class="pill-btn ${tab === 'REUNIONS' ? 'active' : ''}" onclick="switchMeetingsTab('REUNIONS')">${escapeHtml(t('tabMeetings'))} (${reunions.length})</button>
+      <button type="button" role="tab" aria-selected="${tab === 'TOPICS'}" class="pill-btn ${tab === 'TOPICS' ? 'active' : ''}" onclick="switchMeetingsTab('TOPICS')">${escapeHtml(t('tabTopics'))} (${openTopicsCount})</button>
+      <button type="button" role="tab" aria-selected="${tab === 'ACORDS'}" class="pill-btn ${tab === 'ACORDS' ? 'active' : ''}" onclick="switchMeetingsTab('ACORDS')">${escapeHtml(t('tabAgreements'))} (${acordsPending.length})</button>
       <button type="button" role="tab" aria-selected="${tab === 'DOCS'}" class="pill-btn ${tab === 'DOCS' ? 'active' : ''}" onclick="switchMeetingsTab('DOCS')">${escapeHtml(t('tabDocsDrive'))}</button>
     </div>
     <div role="tabpanel">${tabHtml}</div>`;
@@ -655,10 +619,7 @@ function renderMeetings_(res) {
 function focusMeeting(idReunio) {
   const reunions = (window.STATE.cache.meetings && window.STATE.cache.meetings.reunions) || [];
   const r = reunions.find(x => x.idReunio === idReunio);
-  if (r) {
-    const isActa = (r.estat === 'Acta_Esborrany' || r.estat === 'Acta_Aprovada' || r.estat === 'Tancada');
-    window._mtTab = isActa ? 'ACTES' : 'CONVOCATORIES';
-  }
+  if (r) window._mtTab = 'REUNIONS';
   window._focusMeetingId = idReunio;
   navigate('meetings');
 }
@@ -771,7 +732,7 @@ async function submitImportActaFromDrive() {
     const res = await callApi('importActaFromDriveDoc', window.STATE.token, fileId);
     closeModal();
     showToast(`${t('importedPointsOk')} ${res.pointsImported}`, 'ok');
-    window._mtTab = 'ACTES';
+    window._mtTab = 'REUNIONS';
     invalidateMeetingsCache_();
     navigate('meetings', true);
   } catch (err) {
@@ -1006,11 +967,15 @@ function modalEditPoint(idReunio, idPunt) {
   const r = reunions.find(x => x.idReunio === idReunio);
   const pt = r && (r.punts || []).find(p => p.idPunt === idPunt);
   if (!pt) return;
+  // Amb l'acta aprovada, la base de dades no deixa canviar el número, el títol ni la descripció del punt.
+  const locked = r.estat === 'Acta_Aprovada' || r.estat === 'Tancada';
+  const lockAttr = locked ? 'disabled' : '';
   openModal(t('editField'), `
     <form data-action="submit-edit-point" data-reunio="${escapeHtml(idReunio)}" data-punt="${escapeHtml(idPunt)}">
-      <label for="m-pte-ord">#</label><input id="m-pte-ord" type="number" value="${pt.ordre}" required>
-      <label for="m-pte-titol">${escapeHtml(t('colTitle'))}</label><input id="m-pte-titol" value="${escapeHtml(pt.titol)}" required>
-      <label for="m-pte-desc">${escapeHtml(t('detailLabel'))}</label><textarea id="m-pte-desc" rows="3">${escapeHtml(pt.descripcio || '')}</textarea>
+      ${locked ? `<p style="margin-top:0;font-size:12px;color:var(--muted);">${escapeHtml(t('actaLockedEditHint'))}</p>` : ''}
+      <label for="m-pte-ord">#</label><input id="m-pte-ord" type="number" value="${pt.ordre}" required ${lockAttr}>
+      <label for="m-pte-titol">${escapeHtml(t('colTitle'))}</label><input id="m-pte-titol" value="${escapeHtml(pt.titol)}" required ${lockAttr}>
+      <label for="m-pte-desc">${escapeHtml(t('detailLabel'))}</label><textarea id="m-pte-desc" rows="3" ${lockAttr}>${escapeHtml(pt.descripcio || '')}</textarea>
       <label for="m-pte-resp">${escapeHtml(t('responsibleLabel'))}</label><input id="m-pte-resp" value="${escapeHtml(pt.responsable || '')}">
       <label for="m-pte-lim">${escapeHtml(t('dueDateLabel'))}</label><input id="m-pte-lim" type="date" value="${escapeHtml(pt.dataLimit || '')}">
       <label for="m-pte-work">${escapeHtml(t('linkWorkLabel'))}</label>
@@ -1079,7 +1044,7 @@ function modalNewMeeting(preselectedIds) {
   const mt = window.STATE.cache.meetings || {};
   const availableTopics = (mt.topics || []).filter(tp => tp.estat !== 'Resolt');
   const hasExplicit = Array.isArray(preselectedIds);
-  openModal(t('newConvocatoria'), `
+  openModal(t('newMeetingBtn'), `
     <form onsubmit="event.preventDefault(); submitNewMeeting();">
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;">
         <div><label for="m-mt-data">${escapeHtml(t('dateLabel'))}</label><input id="m-mt-data" type="date" value="${today}" required></div>
@@ -1091,7 +1056,7 @@ function modalNewMeeting(preselectedIds) {
         <div style="margin:6px 0 12px;">
           <label>${escapeHtml(t('importOpenTopics'))}</label>
           ${availableTopics.map(tp => {
-            const checked = hasExplicit ? preselectedIds.includes(tp.id) : tp.estat === 'Obert';
+            const checked = hasExplicit && preselectedIds.includes(tp.id);
             return `
               <label class="check-row">
                 <input type="checkbox" class="m-mt-topic-cb" value="${escapeHtml(tp.id)}" data-title="${escapeHtml(tp.titol)}" data-desc="${escapeHtml(tp.detall)}" ${checked ? 'checked' : ''}>
@@ -1137,7 +1102,7 @@ async function submitNewMeeting() {
     await callApi('saveMeeting', window.STATE.token, payload);
     closeModal();
     showToast(t('savedOk'), 'ok');
-    window._mtTab = 'CONVOCATORIES';
+    window._mtTab = 'REUNIONS';
     invalidateMeetingsCache_();
     navigate('meetings', true);
   } catch (err) {
@@ -1263,7 +1228,7 @@ function modalSendConvocatoria(idReunio, isResend) {
   openModal(isResend ? `${t('modifyResendConvBtn')} (v${nextVer})` : t('sendConvBtn'), `
     <form data-action="submit-send-convocatoria" data-reunio="${escapeHtml(idReunio)}">
       <p style="margin-top:0;font-size:13px;color:var(--muted);">
-        ${escapeHtml(formatShortDate_(m.data))} · ${escapeHtml(tVal(m.tipus))} · ${(m.punts || []).length} ${escapeHtml(t('pointsCount'))}
+        ${escapeHtml(formatShortDate_(m.data))} · ${escapeHtml(tVal(m.tipus))} · ${escapeHtml(pointsLabel_((m.punts || []).length))}
       </p>
       ${isResend ? `
         <label for="m-conv-reason">${escapeHtml(t('changeReasonLabel'))}</label>
@@ -1379,7 +1344,7 @@ function renderMeetingRoomView_(res, m) {
       <div style="font-size:13px;color:var(--muted);">${escapeHtml(m.hora || '-')} · ${escapeHtml(m.lloc || '-')}</div>
     </div>
 
-    <form data-action="submit-finalize-meeting" data-reunio="${escapeHtml(m.idReunio)}">
+    <form id="mr-form" data-action="submit-finalize-meeting" data-reunio="${escapeHtml(m.idReunio)}" oninput="saveRoomDraft_()" onchange="saveRoomDraft_()">
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
           <h3 style="margin:0;">1. ${escapeHtml(t('attendanceQuorum'))}</h3>
@@ -1395,7 +1360,7 @@ function renderMeetingRoomView_(res, m) {
 
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-          <h3 style="margin:0;">2. ${escapeHtml(t('agendaLabel'))} (${punts.length})</h3>
+          <h3 style="margin:0;">2. ${escapeHtml(t('meetingAgendaTitle'))} (${punts.length})</h3>
           <button type="button" class="btn btn-sm" data-action="modal-add-point" data-reunio="${escapeHtml(m.idReunio)}" data-meeting-addition="true">${icon('plus')} ${escapeHtml(t('addMeetingPointBtn'))}</button>
         </div>
         <div class="point-list">
@@ -1452,8 +1417,10 @@ function renderMeetingRoomView_(res, m) {
         <label for="mr-obs">${escapeHtml(t('observationsLabel') || 'Observacions')}</label>
         <textarea id="mr-obs" rows="2">${escapeHtml(m.observacions || '')}</textarea>
         <label class="check-row"><input type="checkbox" id="mr-reopen-def" checked><span>${escapeHtml(t('reopenDeferredCheck'))}</span></label>
-        <label class="check-row"><input type="checkbox" id="mr-approve-now"><span>${escapeHtml(t('approveImmediatelyCheck'))}</span></label>
+        <label class="check-row"><input type="checkbox" id="mr-approve-now" onchange="syncRoomEmailCheck_()"><span>${escapeHtml(t('approveImmediatelyCheck'))}</span></label>
         <label class="check-row"><input type="checkbox" id="mr-send-email"><span>${escapeHtml(t('sendEmailCheck'))}</span></label>
+        <p id="mr-email-hint" style="margin:2px 0 0 26px;font-size:12px;color:var(--muted);">${escapeHtml(t('emailOnlyFinalActaHint'))}</p>
+        <p style="margin:10px 0 0;font-size:12px;color:var(--muted);">${icon('check')} ${escapeHtml(t('roomAutosaveHint'))}</p>
         <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;">
           <button type="button" class="btn" onclick="closeMeetingRoom()">${escapeHtml(t('cancel'))}</button>
           <button type="submit" id="mr-submit-btn" class="btn btn-primary">${icon('check-circle')} ${escapeHtml(t('finalizeMeetingBtn'))}</button>
@@ -1461,7 +1428,93 @@ function renderMeetingRoomView_(res, m) {
       </div>
     </form>`;
 
+  restoreRoomDraft_(m.idReunio);
+  syncRoomEmailCheck_();
   updateQuorumCounter_();
+}
+
+// Esborrany local de la reunió: el que s'apunta durant la reunió es desa en aquest dispositiu
+// a cada canvi, i es recupera si la pantalla es torna a dibuixar (p. ex. en afegir un punt) o si es tanca.
+function roomDraftKey_(idReunio) {
+  return `mr-draft-${idReunio}`;
+}
+
+function saveRoomDraft_() {
+  const form = document.getElementById('mr-form');
+  if (!form) return;
+  const draft = { att: {}, punts: {} };
+  form.querySelectorAll('.mr-att-row').forEach(row => {
+    draft.att[row.getAttribute('data-pis')] = {
+      estat: row.querySelector('.mr-att-status').value,
+      rep: row.querySelector('.mr-att-rep').value
+    };
+  });
+  const attText = document.getElementById('mr-att-text');
+  if (attText) draft.attText = attText.value;
+  form.querySelectorAll('.mr-point-card').forEach(card => {
+    draft.punts[card.getAttribute('data-punt-id')] = {
+      dec: card.querySelector('.mr-dec').value,
+      resp: card.querySelector('.mr-resp').value,
+      limit: card.querySelector('.mr-limit').value,
+      vf: card.querySelector('.mr-vf').value,
+      vc: card.querySelector('.mr-vc').value,
+      va: card.querySelector('.mr-va').value,
+      acord: card.querySelector('.mr-acord').value,
+      work: card.querySelector('.mr-work').value,
+      req: card.querySelector('.mr-req').checked
+    };
+  });
+  draft.obs = document.getElementById('mr-obs').value;
+  draft.reopenDef = document.getElementById('mr-reopen-def').checked;
+  draft.approveNow = document.getElementById('mr-approve-now').checked;
+  draft.sendEmail = document.getElementById('mr-send-email').checked;
+  try { localStorage.setItem(roomDraftKey_(form.getAttribute('data-reunio')), JSON.stringify(draft)); } catch (e) { /* sense espai: no es desa */ }
+}
+
+function restoreRoomDraft_(idReunio) {
+  let draft = null;
+  try { draft = JSON.parse(localStorage.getItem(roomDraftKey_(idReunio)) || 'null'); } catch (e) { draft = null; }
+  if (!draft) return;
+  const setVal = (el, v) => { if (el && v !== undefined && v !== null) el.value = v; };
+  document.querySelectorAll('#mr-form .mr-att-row').forEach(row => {
+    const a = draft.att && draft.att[row.getAttribute('data-pis')];
+    if (!a) return;
+    setVal(row.querySelector('.mr-att-status'), a.estat);
+    setVal(row.querySelector('.mr-att-rep'), a.rep);
+  });
+  setVal(document.getElementById('mr-att-text'), draft.attText);
+  document.querySelectorAll('#mr-form .mr-point-card').forEach(card => {
+    const d = draft.punts && draft.punts[card.getAttribute('data-punt-id')];
+    if (!d) return;
+    setVal(card.querySelector('.mr-dec'), d.dec);
+    setVal(card.querySelector('.mr-resp'), d.resp);
+    setVal(card.querySelector('.mr-limit'), d.limit);
+    setVal(card.querySelector('.mr-vf'), d.vf);
+    setVal(card.querySelector('.mr-vc'), d.vc);
+    setVal(card.querySelector('.mr-va'), d.va);
+    setVal(card.querySelector('.mr-acord'), d.acord);
+    setVal(card.querySelector('.mr-work'), d.work);
+    card.querySelector('.mr-req').checked = Boolean(d.req);
+  });
+  setVal(document.getElementById('mr-obs'), draft.obs);
+  if (draft.reopenDef !== undefined) document.getElementById('mr-reopen-def').checked = Boolean(draft.reopenDef);
+  if (draft.approveNow !== undefined) document.getElementById('mr-approve-now').checked = Boolean(draft.approveNow);
+  if (draft.sendEmail !== undefined) document.getElementById('mr-send-email').checked = Boolean(draft.sendEmail);
+}
+
+function clearRoomDraft_(idReunio) {
+  try { localStorage.removeItem(roomDraftKey_(idReunio)); } catch (e) { /* res */ }
+}
+
+// El correu només s'envia amb l'Acta definitiva: si no està marcada, la casella de correu queda desactivada.
+function syncRoomEmailCheck_() {
+  const approve = document.getElementById('mr-approve-now');
+  const email = document.getElementById('mr-send-email');
+  const hint = document.getElementById('mr-email-hint');
+  if (!approve || !email) return;
+  email.disabled = !approve.checked;
+  if (!approve.checked) email.checked = false;
+  if (hint) hint.style.display = approve.checked ? 'none' : '';
 }
 
 function updateQuorumCounter_() {
@@ -1527,8 +1580,10 @@ async function submitFinalizeMeeting(idReunio) {
       approveImmediately: document.getElementById('mr-approve-now').checked,
       sendEmail: document.getElementById('mr-send-email').checked
     });
+    clearRoomDraft_(idReunio);
     window._activeMeetingRoomId = null;
-    window._mtTab = 'ACTES';
+    window._mtTab = 'REUNIONS';
+    window._focusMeetingId = idReunio;
     showToast(t('actaCreated'), 'ok');
     if (res && res.email && res.email.error === 'GMAIL_SCOPE_MISSING') {
       showToast(t('emailScopeMissingWarn'), 'warn');
@@ -1646,7 +1701,7 @@ async function submitTransferActa(idReunio) {
     if (res && res.url) {
       openGeneratedDocModal(t('actaCreated'), res.url, res.name);
     }
-    window._mtTab = 'ACTES';
+    window._mtTab = 'REUNIONS';
     invalidateMeetingsCache_();
     silentRefresh_('meetings');
   } catch (err) {
