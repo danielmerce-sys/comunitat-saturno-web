@@ -186,7 +186,7 @@ function renderTreasury_(res) {
       </div>
       <div class="card">
         <div class="kpi-label">${t('expenses')} (${selYear === 'ALL' ? 'Total' : selYear})</div>
-        <div class="kpi-val" style="color:var(--danger);">-${escapeHtml(formatEur(totalOut))}</div>
+        <div class="kpi-val" style="color:var(--danger);">${escapeHtml(formatEurNeg(totalOut))}</div>
       </div>
       <div class="card">
         <div class="kpi-label">${surplus >= 0 ? t('surplus') : t('deficit')} (${selYear === 'ALL' ? 'Total' : selYear})</div>
@@ -197,12 +197,12 @@ function renderTreasury_(res) {
     <div class="grid-kpi">
       <div class="card">
         <div class="kpi-label">${t('ordinaryExpenses')}</div>
-        <div class="kpi-val" style="font-size:20px;">-${escapeHtml(formatEur(ordinaryOut))}</div>
+        <div class="kpi-val" style="font-size:20px;">${escapeHtml(formatEurNeg(ordinaryOut))}</div>
         <div style="font-size:12px;color:var(--muted);">${t('avgMonthlyFixed')}: ${escapeHtml(formatEur(avgMonthlyFixed))}</div>
       </div>
       <div class="card">
         <div class="kpi-label">${t('extraordinaryExpenses')}</div>
-        <div class="kpi-val" style="font-size:20px;color:var(--warning);">-${escapeHtml(formatEur(extraOut))}</div>
+        <div class="kpi-val" style="font-size:20px;color:var(--warning);">${escapeHtml(formatEurNeg(extraOut))}</div>
       </div>
       <div class="card">
         <div class="kpi-label">${t('ordinarySurplus')}</div>
@@ -220,7 +220,7 @@ function renderTreasury_(res) {
           const hIn = m.in > 0 ? Math.max(4, Math.round((m.in / maxBar) * 115)) : 2;
           const hOut = m.out > 0 ? Math.max(4, Math.round((m.out / maxBar) * 115)) : 2;
           const isSel = monthFilter === (idx + 1);
-          return `<div class="bar-month ${isSel ? 'is-selected' : ''}" role="button" tabindex="0" data-action="tr-month-filter" data-month="${idx + 1}" title="${monthNames[idx]}: +${formatEur(m.in)} / -${formatEur(m.out)}">
+          return `<div class="bar-month ${isSel ? 'is-selected' : ''}" role="button" tabindex="0" data-action="tr-month-filter" data-month="${idx + 1}" title="${monthNames[idx]}: +${formatEur(m.in)} / ${formatEurNeg(m.out)}">
             <div class="bar-pair">
               <div class="bar-in" style="height:${hIn}px;"></div>
               <div class="bar-out" style="height:${hOut}px;"></div>
@@ -234,7 +234,7 @@ function renderTreasury_(res) {
           <span><i class="dot-in"></i>${t('incomes')}</span>
           <span><i class="dot-out"></i>${t('expenses')}</span>
         </div>
-        ${monthFilter ? `<span class="badge">${escapeHtml(monthNames[monthFilter - 1])}: <span style="color:var(--success);">+${escapeHtml(formatEur(months[monthFilter - 1].in))}</span> / <span style="color:var(--danger);">-${escapeHtml(formatEur(months[monthFilter - 1].out))}</span></span>` : ''}
+        ${monthFilter ? `<span class="badge">${escapeHtml(monthNames[monthFilter - 1])}: <span style="color:var(--success);">+${escapeHtml(formatEur(months[monthFilter - 1].in))}</span> / <span style="color:var(--danger);">${escapeHtml(formatEurNeg(months[monthFilter - 1].out))}</span></span>` : ''}
       </div>
     </div>
 
@@ -250,7 +250,7 @@ function renderTreasury_(res) {
               return `<tr>
                 <td><strong>${escapeHtml(y)}</strong></td>
                 <td style="color:var(--success);">+${escapeHtml(formatEur(d.in))}</td>
-                <td style="color:var(--danger);">-${escapeHtml(formatEur(d.out))}</td>
+                <td style="color:var(--danger);">${escapeHtml(formatEurNeg(d.out))}</td>
                 <td style="font-weight:700;color:${diff >= 0 ? 'var(--success)' : 'var(--danger)'};">${diff >= 0 ? '+' : ''}${escapeHtml(formatEur(diff))}</td>
               </tr>`;
             }).join('')}
@@ -282,7 +282,7 @@ function renderTreasury_(res) {
           return `<div role="button" tabindex="0" data-cat="${escapeHtml(cat)}" onclick="toggleTreasuryCatFilter_(this.dataset.cat)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}" style="margin-bottom:10px;padding:6px 8px;border-radius:8px;cursor:pointer;border:1px solid ${isSelected ? 'var(--primary)' : 'transparent'};background:${isSelected ? 'var(--primary-container)' : 'transparent'};">
             <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;gap:8px;flex-wrap:wrap;">
               <span><strong>${escapeHtml(tVal(cat))}</strong> <span class="badge" style="font-size:10px;padding:1px 6px;">${isOrd ? t('tagOrdinary') : t('tagExtra')}</span></span>
-              <span>-${escapeHtml(formatEur(amt))} (${pct}%)</span>
+              <span>${escapeHtml(formatEurNeg(amt))} (${pct}%)</span>
             </div>
             <div style="height:8px;background:var(--surface-container);border-radius:999px;overflow:hidden;">
               <div style="height:100%;width:${pct}%;background:${isOrd ? 'var(--primary)' : 'var(--warning)'};border-radius:999px;"></div>

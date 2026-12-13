@@ -147,7 +147,7 @@ function renderDashboard_(res) {
           <div class="kpi-label">${t('expenses')} ${curYear || ''}</div>
           <span class="kpi-icon is-danger">${icon('trending-down')}</span>
         </div>
-        <div class="kpi-val" style="color:var(--danger);">-${escapeHtml(formatEur(yOut))}</div>
+        <div class="kpi-val" style="color:var(--danger);">${escapeHtml(formatEurNeg(yOut))}</div>
       </div>
       <div class="card kpi-card" role="button" tabindex="0" onclick="navigate('treasury')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();navigate('treasury');}">
         <div class="kpi-head">

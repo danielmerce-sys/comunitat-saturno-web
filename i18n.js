@@ -933,8 +933,15 @@ function tMeetingStatus(estat) {
   return String(estat || '').replace(/_/g, ' ');
 }
 
+// Import en negatiu per a despeses: "-12,00 €", però "0,00 €" sense signe si és zero.
+function formatEurNeg(val) {
+  const num = Math.abs(Number(val) || 0);
+  return (num < 0.005 ? '' : '-') + formatEur(num);
+}
+
 function formatEur(val) {
-  const num = Number(val) || 0;
+  let num = Number(val) || 0;
+  if (Math.abs(num) < 0.005) num = 0; // avoid "-0,00 €"
   try {
     const locale = (window.STATE && window.STATE.lang === 'es') ? 'es-ES' : 'ca-ES';
     return new Intl.NumberFormat(locale, {

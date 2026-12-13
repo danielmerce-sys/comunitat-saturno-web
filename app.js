@@ -881,7 +881,7 @@ function renderSidebar() {
   document.getElementById('sidebar-nav').innerHTML = items.map(it => {
     const active = window.STATE.activeNav === it.id;
     return `<button type="button" class="nav-btn ${active ? 'active' : ''}" data-nav="${escapeHtml(it.id)}" data-action="navigate" ${active ? 'aria-current="page"' : ''}>${it.icon} ${escapeHtml(it.label)}</button>`;
-  }).join('');
+  }).join('');  scrollActiveNavIntoView_();
 }
 
 function updateSidebarActive_(id) {
@@ -896,6 +896,16 @@ function updateSidebarActive_(id) {
     if (active) btn.setAttribute('aria-current', 'page');
     else btn.removeAttribute('aria-current');
   });
+  scrollActiveNavIntoView_();
+}
+
+/** On mobile the menu scrolls sideways: keep the active section visible. */
+function scrollActiveNavIntoView_() {
+  const nav = document.getElementById('sidebar-nav');
+  const btn = nav && nav.querySelector('.nav-btn.active');
+  if (!btn || nav.scrollWidth <= nav.clientWidth) return;
+  const left = btn.offsetLeft - (nav.clientWidth - btn.offsetWidth) / 2;
+  nav.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
 }
 
 function navigate(id, force, fromHash) {

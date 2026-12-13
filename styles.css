@@ -16,7 +16,7 @@
   --border: #dfe4ec;
   --success: #137333;
   --success-bg: #e6f4ea;
-  --warning: #b06000;
+  --warning: #995200;
   --warning-bg: #fef7e0;
   --danger: #c5221f;
   --danger-bg: #fce8e6;
@@ -1096,3 +1096,13 @@ tr.drag-row-over-bottom td { box-shadow: inset 0 -2px 0 0 var(--primary); }
   background: #ffffff;
 }
 
+
+/* Respect the system "reduce motion" setting */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
