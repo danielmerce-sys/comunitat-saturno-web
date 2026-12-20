@@ -1444,12 +1444,12 @@ const SUPABASE_ACTIONS = {
         ${p.descripcio ? `<p style="margin:4px 0 0;color:#475569;">${escapeHtml(p.descripcio)}</p>` : ''}
       </div>`).join('');
 
-    // LPH art. 16.2: la convocatòria ha d'incloure la relació de propietaris no al corrent i l'avís de pèrdua de vot.
+    // Codi civil de Catalunya, art. 553-21.4.d: la convocatòria ha d'incloure la relació de propietaris amb deutes i l'advertiment que tenen veu però no vot (art. 553-24).
     const senseVotPisos = (data.owners || []).filter(o => o.alCorrent === false).map(o => o.pis);
     const morososHtml = senseVotPisos.length > 0 ? `
         <h3>Propietaris no al corrent de pagament</h3>
         <p>Pisos: <strong>${escapeHtml(senseVotPisos.join(', '))}</strong>.</p>
-        <p style="color:#475569;">D'acord amb l'article 15.2 de la Llei de Propietat Horitzontal, els propietaris que no estiguin al corrent de les obligacions vençudes amb la comunitat poden assistir a la reunió i participar en les deliberacions, però no tenen dret de vot mentre no es posin al corrent o consignin judicialment o notarialment el deute.</p>` : '';
+        <p style="color:#475569;">D'acord amb els articles 553-21.4.d i 553-24 del Codi civil de Catalunya, els propietaris amb deutes pendents amb la comunitat per raó de les quotes tenen veu però no tenen dret de vot, tret que acreditin que n'han consignat l'import judicialment o notarialment o que l'han impugnat judicialment.</p>` : '';
 
     const rectBanner = isRectificacio
       ? `<div style="background:#fef3c7;border:1px solid #f59e0b;padding:10px 14px;border-radius:6px;margin-bottom:14px;">
@@ -1469,6 +1469,8 @@ const SUPABASE_ACTIONS = {
         <h3>Ordre del dia</h3>
         ${puntsHtml || '<p>Sense punts definits.</p>'}
         ${morososHtml}
+        <h3>Advertiment sobre els vots</h3>
+        <p style="color:#475569;">D'acord amb l'article 553-21.4.c del Codi civil de Catalunya, en els acords a què fa referència l'article 553-26 (unanimitat i majories qualificades), els vots dels propietaris que no assisteixen a la reunió es computen en el sentit de l'acord pres per la majoria, sens perjudici del seu dret d'oposició.</p>
       </div>`;
 
     const emailSubject = isRectificacio
@@ -1591,7 +1593,7 @@ const SUPABASE_ACTIONS = {
         <h1 style="margin:0 0 12px;">ACTA DE REUNIÓ ${escapeHtml((m.tipus || 'ORDINÀRIA').toUpperCase())}${isFinal ? '' : ' (ESBORRANY)'}</h1>
         <p><strong>Data:</strong> ${escapeHtml(m.data)} · <strong>Hora:</strong> ${escapeHtml(m.hora || '19:00h')} · <strong>Lloc:</strong> ${escapeHtml(m.lloc || 'Comunitat Saturno')}</p>
         <p><strong>Assistents:</strong> ${escapeHtml(assistentsStr)}</p>
-        ${assistentsDetall.some(a => a.senseVot) ? `<p><strong>Sense dret de vot (no al corrent de pagament, art. 15.2 LPH):</strong> ${escapeHtml(assistentsDetall.filter(a => a.senseVot).map(a => a.pis).join(', '))}</p>` : ''}
+        ${assistentsDetall.some(a => a.senseVot) ? `<p><strong>Sense dret de vot (deutes pendents, art. 553-24 Codi civil de Catalunya):</strong> ${escapeHtml(assistentsDetall.filter(a => a.senseVot).map(a => a.pis).join(', '))}</p>` : ''}
         ${observacionsStr ? `<p><strong>Observacions:</strong> ${escapeHtml(observacionsStr)}</p>` : ''}
         <hr style="border:none;border-top:1px solid #cbd5e1;margin:16px 0;">
         ${renderPtsSection('1. Punts aprovats', approvedPts, 'Cap punt aprovat.')}
