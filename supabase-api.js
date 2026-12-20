@@ -106,6 +106,11 @@ async function fetchDriveDocs() {
   return _driveDocsPromise;
 }
 
+// F3.1: els veïns llegeixen la vista sense concepte; la Junta, la taula.
+function movsTable_(prof) {
+  return prof && prof.isBoard ? 'moviments_banc' : 'moviments_banc_veins';
+}
+
 async function callSyncDriveEdge_(body) {
   const sb = getSupabase();
   const { data } = await sb.auth.getSession();
@@ -461,7 +466,7 @@ const SUPABASE_ACTIONS = {
     const sb = getSupabase();
     const [cfgRows, movs, temas, reuns, servs, quotes, derPags, driveDocs] = await Promise.all([
       sb.from('comunitat_config').select('*').then(r => must(r, 'comunitat_config')),
-      sb.from('moviments_banc').select('*').order('data', { ascending: false }).then(r => must(r, 'moviments_banc')),
+      sb.from(movsTable_(prof)).select('*').order('data', { ascending: false }).then(r => must(r, 'moviments_banc')),
       sb.from('temes_pendents').select('*').order('data_alta', { ascending: false }).then(r => must(r, 'temes_pendents')),
       sb.from('reunions').select('*').order('data', { ascending: false }).then(r => must(r, 'reunions')),
       sb.from('serveis_config').select('*').then(r => must(r, 'serveis_config')),
@@ -674,7 +679,7 @@ const SUPABASE_ACTIONS = {
     const yr = String(yearSuffix || curYr).trim();
 
     const [movs, owners, quotes, ders, derPags, allYears, anonSummary] = await Promise.all([
-      sb.from('moviments_banc').select('*').order('data', { ascending: false }).then(r => must(r, 'moviments_banc')),
+      sb.from(movsTable_(prof)).select('*').order('data', { ascending: false }).then(r => must(r, 'moviments_banc')),
       sb.from('propietaris').select('pis,nom,cognoms').order('id').then(r => must(r, 'propietaris')),
       sb.from('quotes_anuals').select('*').eq('any_suffix', yr).then(r => must(r, 'quotes_anuals')),
       sb.from('derrames').select('*').order('data_creacio', { ascending: false }).then(r => must(r, 'derrames')),
@@ -1121,7 +1126,7 @@ const SUPABASE_ACTIONS = {
       sb.from('temes_pendents').select('*').order('data_alta', { ascending: false }).then(r => must(r, 'temes_pendents')),
       sb.from('actuacions_documents').select('*').order('data_alta', { ascending: false }).then(r => must(r, 'actuacions_documents')),
       sb.from('reformes_incidencies').select('id,any_num,titol').order('data_actualitzacio', { ascending: false }).then(r => must(r, 'reformes_incidencies')),
-      sb.from('moviments_banc').select('id_hash,data,concepte,import').order('data', { ascending: false }).limit(40).then(r => must(r, 'moviments_banc')),
+      sb.from(movsTable_(prof)).select('id_hash,data,concepte,import').order('data', { ascending: false }).limit(40).then(r => must(r, 'moviments_banc')),
       prof.isBoard
         ? sb.from('propietaris').select('pis,nom,cognoms,actiu').eq('actiu', true).order('pis').then(r => must(r, 'propietaris'))
         : sb.rpc('get_directori_veins').then(r => must(r, 'directori_veins')),
@@ -1773,7 +1778,7 @@ const SUPABASE_ACTIONS = {
     const movIds = Array.from(new Set((docs || []).map(d => d.id_moviment_banc).filter(Boolean)));
     const movAmountById = new Map();
     if (movIds.length > 0) {
-      const { data: movRows } = await sb.from('moviments_banc').select('id_hash,import').in('id_hash', movIds);
+      const { data: movRows } = await sb.from(movsTable_(prof)).select('id_hash,import').in('id_hash', movIds);
       (movRows || []).forEach(m => movAmountById.set(m.id_hash, Math.abs(Number(m.import) || 0)));
     }
 
