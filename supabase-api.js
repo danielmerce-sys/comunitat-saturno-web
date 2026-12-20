@@ -2077,7 +2077,7 @@ const SUPABASE_ACTIONS = {
       ok: true,
       isBoard: prof.isBoard,
       driveUrl: 'https://drive.google.com/drive/folders/1aNbIq5J6AhPfRn5BVHL7ybrXSU9m5heF',
-      debts: debts.map(d => ({ pis: d.pis, nom: d.nom, any: d.any_suffix, mes: d.mes, importEur: Number(d.import_eur) || 0, diesRetard: d.dies_retard })),
+      debts: debts.map(d => ({ pis: d.pis, nom: d.nom, tipus: d.tipus || 'quota', concepte: d.concepte || '', any: d.any_suffix, mes: d.mes, importEur: Number(d.import_eur) || 0, diesRetard: d.dies_retard })),
       owners: (data || []).map(o => ({
         rowNumber: o.id,
         pis: o.pis,

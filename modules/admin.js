@@ -24,7 +24,7 @@ function debtsCardHtml_(res) {
   const byPis = {};
   (res.debts || []).forEach(d => {
     const o = byPis[d.pis] || (byPis[d.pis] = { pis: d.pis, nom: d.nom, items: [], total: 0, dies: 0 });
-    o.items.push(`T${{ 1: 1, 4: 2, 7: 3, 10: 4 }[d.mes] || d.mes} 20${d.any}`);
+    o.items.push(d.tipus === 'derrama' ? `${t('debtLevy')}: ${d.concepte}` : `T${{ 1: 1, 4: 2, 7: 3, 10: 4 }[d.mes] || d.mes} 20${d.any}`);
     o.total += d.importEur;
     o.dies = Math.max(o.dies, d.diesRetard);
   });
