@@ -2024,6 +2024,14 @@ const SUPABASE_ACTIONS = {
     };
   },
 
+  async adminGrantAccess(_token, payload) {
+    return callSyncDriveEdge_({ action: 'grant_access', pis: payload.pis });
+  },
+
+  async adminResetPassword(_token, payload) {
+    return callSyncDriveEdge_({ action: 'reset_password', pis: payload.pis });
+  },
+
   async saveAdminOwner(_token, payload) {
     const prof = await getCurrentSessionProfile();
     if (!prof.isBoard) throw new Error('FORBIDDEN');
