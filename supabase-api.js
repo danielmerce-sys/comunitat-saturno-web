@@ -676,7 +676,11 @@ const SUPABASE_ACTIONS = {
     const prof = await getCurrentSessionProfile();
     const sb = getSupabase();
     const curYr = String(new Date().getFullYear()).slice(-2);
-    const yr = String(yearSuffix || curYr).trim();
+    // Decisió de Dani (2026-12-20): Tresoreria només mostra des d'aquest any. Les dades no s'esborren;
+    // per recuperar anys anteriors n'hi ha prou amb abaixar aquest valor.
+    const FIRST_TREASURY_YEAR = '26';
+    const reqYr = String(yearSuffix || curYr).trim();
+    const yr = reqYr < FIRST_TREASURY_YEAR ? curYr : reqYr;
 
     const [movs, owners, quotes, ders, derPags, allYears, anonSummary] = await Promise.all([
       sb.from(movsTable_(prof)).select('*').order('data', { ascending: false }).then(r => must(r, 'moviments_banc')),
@@ -690,7 +694,7 @@ const SUPABASE_ACTIONS = {
         : sb.rpc('get_treasury_quotas_summary', { p_year_suffix: yr }).single().then(r => must(r, 'quotas_summary'))
     ]);
 
-    const availableYears = Array.from(new Set([curYr, ...(allYears || []).map(x => x.any_suffix)])).sort((a, b) => b.localeCompare(a));
+    const availableYears = Array.from(new Set([curYr, ...(allYears || []).map(x => x.any_suffix)])).filter(y => y >= FIRST_TREASURY_YEAR).sort((a, b) => b.localeCompare(a));
     const qByPis = {};
     (quotes || []).forEach(q => {
       if (!qByPis[q.pis]) qByPis[q.pis] = {};
