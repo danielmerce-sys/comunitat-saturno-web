@@ -615,10 +615,10 @@ function renderMeetings_(res) {
   document.getElementById('main-content').innerHTML = `
     ${toolbarHtml_(t('navMeetings'))}
     <div class="filter-pills" role="tablist" aria-label="${escapeHtml(t('navMeetings'))}">
-      <button type="button" role="tab" aria-selected="${tab === 'REUNIONS'}" class="pill-btn ${tab === 'REUNIONS' ? 'active' : ''}" onclick="switchMeetingsTab('REUNIONS')">${escapeHtml(t('tabMeetings'))} (${reunions.length})</button>
-      <button type="button" role="tab" aria-selected="${tab === 'TOPICS'}" class="pill-btn ${tab === 'TOPICS' ? 'active' : ''}" onclick="switchMeetingsTab('TOPICS')">${escapeHtml(t('tabTopics'))} (${openTopicsCount})</button>
-      <button type="button" role="tab" aria-selected="${tab === 'ACORDS'}" class="pill-btn ${tab === 'ACORDS' ? 'active' : ''}" onclick="switchMeetingsTab('ACORDS')">${escapeHtml(t('tabAgreements'))} (${acordsPending.length})</button>
-      <button type="button" role="tab" aria-selected="${tab === 'DOCS'}" class="pill-btn ${tab === 'DOCS' ? 'active' : ''}" onclick="switchMeetingsTab('DOCS')">${escapeHtml(t('tabDocsDrive'))}</button>
+      <button type="button" role="tab" aria-selected="${tab === 'TOPICS'}" class="pill-btn ${tab === 'TOPICS' ? 'active' : ''}" onclick="switchMeetingsTab('TOPICS')">1. ${escapeHtml(t('tabTopics'))} (${openTopicsCount})</button>
+      <button type="button" role="tab" aria-selected="${tab === 'REUNIONS'}" class="pill-btn ${tab === 'REUNIONS' ? 'active' : ''}" onclick="switchMeetingsTab('REUNIONS')">2. ${escapeHtml(t('tabMeetings'))} (${reunions.length})</button>
+      <button type="button" role="tab" aria-selected="${tab === 'ACORDS'}" class="pill-btn ${tab === 'ACORDS' ? 'active' : ''}" onclick="switchMeetingsTab('ACORDS')">3. ${escapeHtml(t('tabAgreements'))} (${acordsPending.length})</button>
+      <button type="button" role="tab" aria-selected="${tab === 'DOCS'}" class="pill-btn ${tab === 'DOCS' ? 'active' : ''}" onclick="switchMeetingsTab('DOCS')">4. ${escapeHtml(t('tabDocsDrive'))}</button>
     </div>
     <div role="tabpanel">${tabHtml}</div>`;
 
