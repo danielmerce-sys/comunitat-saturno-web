@@ -548,7 +548,8 @@ async function doRequestCode() {
     await callApi('requestPinCode', email, window.STATE.lang);
     window._otpRequested = true;
     msg.style.color = 'var(--success)';
-    msg.textContent = t('codeSent');
+    msg.textContent = t('codeSent') + ' ' + t('spamWarn');
+    msg.style.fontWeight = '600';
     const lbl = document.getElementById('lbl-pin');
     if (lbl) lbl.textContent = t('otpCodeLabel');
     const btnSend = document.getElementById('btn-send-code');
