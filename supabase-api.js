@@ -2099,6 +2099,11 @@ const SUPABASE_ACTIONS = {
     return callSyncDriveEdge_({ action: 'grant_access', pis: payload.pis });
   },
 
+  // M4: recordatori de deute. Sense send:true només torna la vista prèvia (res s'envia).
+  async debtReminder(_token, payload) {
+    return callSyncDriveEdge_({ action: 'debt_reminder', pis: payload.pis, items: payload.items, total: payload.total, send: payload.send === true });
+  },
+
   async adminResetPassword(_token, payload) {
     return callSyncDriveEdge_({ action: 'reset_password', pis: payload.pis });
   },

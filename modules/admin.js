@@ -4,6 +4,8 @@ registerActions({
   'admin-reset-password': (el) => resetOwnerPassword(Number(el.dataset.row)),
   'admin-grant-access': (el) => grantOwnerAccess(Number(el.dataset.row)),
   'admin-toggle-corrent': (el) => toggleAlCorrent(Number(el.dataset.row)),
+  'debt-reminder-preview': (el) => debtReminderPreview(el.dataset.pis),
+  'debt-reminder-send': (el) => debtReminderSend(el.dataset.pis),
   'admin-submit-edit-owner': (el) => submitEditOwner(Number(el.dataset.row))
 });
 
@@ -34,7 +36,7 @@ function debtsCardHtml_(res) {
   const body = rows.length === 0 && flaggedNoDebt.length === 0
     ? `<div class="empty-state">${escapeHtml(t('debtsNone'))}</div>`
     : `<div class="table-wrap"><table class="mobile-cards"><thead><tr><th>${escapeHtml(t('colFlat'))}</th><th>${escapeHtml(t('name'))}</th><th>${escapeHtml(t('debtQuarters'))}</th><th>${escapeHtml(t('debtAmount'))}</th><th>${escapeHtml(t('debtDays'))}</th><th>${escapeHtml(t('alCorrentCol'))}</th><th></th></tr></thead><tbody>
-      ${rows.map(d => `<tr><td data-label="${escapeHtml(t('colFlat'))}"><strong>${escapeHtml(d.pis)}</strong></td><td data-label="${escapeHtml(t('name'))}">${escapeHtml(d.nom)}</td><td data-label="${escapeHtml(t('debtQuarters'))}">${escapeHtml(d.items.join(', '))}</td><td data-label="${escapeHtml(t('debtAmount'))}">${escapeHtml(formatEur(d.total))}</td><td data-label="${escapeHtml(t('debtDays'))}">${d.dies}</td><td data-label="${escapeHtml(t('alCorrentCol'))}">${escapeHtml(d.owner && d.owner.alCorrent === false ? tVal('No') : tVal('Sí'))}</td><td>${d.owner && d.owner.alCorrent !== false ? btn(d.owner, t('markNotUpToDate'), 'btn-danger') : ''}</td></tr>`).join('')}
+      ${rows.map(d => `<tr><td data-label="${escapeHtml(t('colFlat'))}"><strong>${escapeHtml(d.pis)}</strong></td><td data-label="${escapeHtml(t('name'))}">${escapeHtml(d.nom)}</td><td data-label="${escapeHtml(t('debtQuarters'))}">${escapeHtml(d.items.join(', '))}</td><td data-label="${escapeHtml(t('debtAmount'))}">${escapeHtml(formatEur(d.total))}</td><td data-label="${escapeHtml(t('debtDays'))}">${d.dies}</td><td data-label="${escapeHtml(t('alCorrentCol'))}">${escapeHtml(d.owner && d.owner.alCorrent === false ? tVal('No') : tVal('Sí'))}</td><td style="white-space:nowrap;"><button type="button" class="btn btn-sm" data-action="debt-reminder-preview" data-pis="${escapeHtml(d.pis)}">${escapeHtml(t('reminderBtn'))}</button> ${d.owner && d.owner.alCorrent !== false ? btn(d.owner, t('markNotUpToDate'), 'btn-danger') : ''}</td></tr>`).join('')}
       ${flaggedNoDebt.map(o => `<tr><td data-label="${escapeHtml(t('colFlat'))}"><strong>${escapeHtml(o.pis)}</strong></td><td data-label="${escapeHtml(t('name'))}">${escapeHtml(`${o.nom || ''} ${o.cognoms || ''}`.trim())}</td><td colspan="3" data-label="">${escapeHtml(t('debtNoneButFlagged'))}</td><td data-label="${escapeHtml(t('alCorrentCol'))}">${escapeHtml(tVal('No'))}</td><td>${btn(o, t('markUpToDate'), '')}</td></tr>`).join('')}
     </tbody></table></div>`;
   return `<div class="card"><h3 style="margin-top:0;">${escapeHtml(t('debtsTitle'))}</h3><p style="margin:0 0 10px;font-size:13px;color:var(--muted);">${escapeHtml(t('debtsHelp'))}</p>${body}</div>`;
@@ -183,6 +185,44 @@ async function changeRole(rowNumber, rol, pis) {
     renderAdmin_(window.STATE.cache.admin);
     onGasError(err);
   }
+}
+
+function debtPayloadFor_(pis) {
+  const items = [];
+  let total = 0;
+  ((window.STATE.cache.admin && window.STATE.cache.admin.debts) || []).filter(d => d.pis === pis).forEach(d => {
+    items.push(d.tipus === 'derrama' ? `${t('debtLevy')}: ${d.concepte}` : `T${{ 1: 1, 4: 2, 7: 3, 10: 4 }[d.mes] || d.mes} 20${d.any}`);
+    total += d.importEur;
+  });
+  return { pis, items, total: Math.round(total * 100) / 100 };
+}
+
+async function debtReminderPreview(pis) {
+  try {
+    const res = await callApi('debtReminder', window.STATE.token, { ...debtPayloadFor_(pis), send: false });
+    openModal(t('reminderTitle'), `
+      <p style="margin-top:0;font-size:13px;color:var(--muted);">${escapeHtml(t('reminderPreviewNote'))}</p>
+      <p style="font-size:13px;"><strong>${escapeHtml(t('reminderTo'))}:</strong> ${escapeHtml((res.recipients || []).join(', ') || '—')}${res.testMode ? ` <span class="badge badge-warn">${escapeHtml(t('reminderTestMode'))}</span>` : ''}</p>
+      <p style="font-size:13px;"><strong>${escapeHtml(t('reminderSubject'))}:</strong> ${escapeHtml(res.subject || '')}</p>
+      <iframe sandbox="" srcdoc="${escapeHtml(res.html || '')}" style="width:100%;height:280px;border:1px solid var(--border);border-radius:8px;background:#fff;"></iframe>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;">
+        <button type="button" class="btn" onclick="closeModal()">${escapeHtml(t('cancel'))}</button>
+        <button type="button" class="btn btn-primary" data-action="debt-reminder-send" data-pis="${escapeHtml(pis)}">${escapeHtml(t('reminderSendBtn'))}</button>
+      </div>`, true);
+  } catch (err) {
+    showToast(tErr(err.message), 'error');
+  }
+}
+
+function debtReminderSend(pis) {
+  openConfirmModal(t('reminderConfirm'), async () => {
+    try {
+      const res = await callApi('debtReminder', window.STATE.token, { ...debtPayloadFor_(pis), send: true });
+      showToast(res.sent ? t('reminderSent') : tErr(res.error || 'ERROR'), res.sent ? 'ok' : 'error');
+    } catch (err) {
+      showToast(tErr(err.message), 'error');
+    }
+  }, false);
 }
 
 async function toggleAlCorrent(rowNumber) {
