@@ -1472,16 +1472,18 @@ const SUPABASE_ACTIONS = {
       <p><a href="__DRIVE_DOC_URL__" style="display:inline-block;padding:10px 16px;background:#0f766e;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold;">Obrir convocatòria a Google Drive</a></p>
       <p style="font-size:12px;color:#64748b;">També pots consultar tota la documentació al portal de la Comunitat Saturno.</p>`;
 
-    const edgeRes = await callSyncDriveEdge_({
+    // F4.1: primer el document, després l'estat i només al final el correu.
+    const publishConv = (withEmail) => callSyncDriveEdge_({
       action: 'publish_meeting_doc',
       kind: 'convocatoria',
       idReunio,
       fileName: docTitle,
       htmlContent,
-      sendEmail,
+      sendEmail: withEmail,
       emailSubject,
       emailHtml
     });
+    const edgeRes = await publishConv(false);
 
     const nowIso = new Date().toISOString();
     const { error } = await getSupabase().from('reunions').update({
@@ -1504,7 +1506,15 @@ const SUPABASE_ACTIONS = {
     });
 
     _driveDocsCache = null;
-    return { ok: true, versio: nextVersio, doc: edgeRes.doc, email: edgeRes.email };
+    let email = null;
+    if (sendEmail) {
+      try {
+        email = (await publishConv(true)).email;
+      } catch (_e) {
+        throw new Error('EMAIL_NOT_SENT');
+      }
+    }
+    return { ok: true, versio: nextVersio, doc: edgeRes.doc, email };
   },
 
   async generateConvocatoriaFromMeeting(_token, idReunio) {
@@ -1538,16 +1548,6 @@ const SUPABASE_ACTIONS = {
     const data = await SUPABASE_ACTIONS.getMeetingsData();
     const m = data.reunions.find(r => r.idReunio === idReunio);
     if (!m) throw new Error('Reunió no trobada.');
-
-    // Actualitzar estat dels temes vinculats segons decisió
-    for (const pt of (m.punts || [])) {
-      if (!pt.origenTemaId) continue;
-      if (pt.decisio === 'Ajornat' && payload.reopenDeferredTopics !== false) {
-        await sb.from('temes_pendents').update({ estat: 'Obert' }).eq('id', pt.origenTemaId);
-      } else if (pt.decisio === 'Aprovat' || pt.decisio === 'No aprovat') {
-        await sb.from('temes_pendents').update({ estat: 'Resolt' }).eq('id', pt.origenTemaId);
-      }
-    }
 
     const assistentsStr = payload.assistents || m.assistents || '—';
     const observacionsStr = payload.observacions !== undefined ? payload.observacions : (m.observacions || '');
@@ -1596,16 +1596,19 @@ const SUPABASE_ACTIONS = {
       <hr style="border:none;border-top:1px solid #cbd5e1;margin:16px 0;">
       <p><a href="__DRIVE_DOC_URL__" style="display:inline-block;padding:10px 16px;background:#0f766e;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold;">Obrir Acta a Google Drive</a></p>`;
 
-    const edgeRes = await callSyncDriveEdge_({
+    // F4.2: primer el document, després l'estat de la reunió i dels temes, i al final el correu.
+    const wantEmail = Boolean(isFinal && payload.sendEmail);
+    const publishActa = (withEmail) => callSyncDriveEdge_({
       action: 'publish_meeting_doc',
       kind: 'acta',
       idReunio,
       fileName: docTitle,
       htmlContent,
-      sendEmail: Boolean(isFinal && payload.sendEmail),
+      sendEmail: withEmail,
       emailSubject,
       emailHtml
     });
+    const edgeRes = await publishActa(false);
 
     const { error } = await sb.from('reunions').update({
       estat: isFinal ? 'Acta_Aprovada' : 'Acta_Esborrany',
@@ -1626,8 +1629,26 @@ const SUPABASE_ACTIONS = {
       url: edgeRes.doc.url
     });
 
+    // Actualitzar estat dels temes vinculats segons decisió (un cop desada la reunió)
+    for (const pt of (m.punts || [])) {
+      if (!pt.origenTemaId) continue;
+      if (pt.decisio === 'Ajornat' && payload.reopenDeferredTopics !== false) {
+        await sb.from('temes_pendents').update({ estat: 'Obert' }).eq('id', pt.origenTemaId);
+      } else if (pt.decisio === 'Aprovat' || pt.decisio === 'No aprovat') {
+        await sb.from('temes_pendents').update({ estat: 'Resolt' }).eq('id', pt.origenTemaId);
+      }
+    }
+
     _driveDocsCache = null;
-    return { ok: true, doc: edgeRes.doc, email: edgeRes.email };
+    let email = null;
+    if (wantEmail) {
+      try {
+        email = (await publishActa(true)).email;
+      } catch (_e) {
+        throw new Error('EMAIL_NOT_SENT');
+      }
+    }
+    return { ok: true, doc: edgeRes.doc, email };
   },
 
   async transferConvocatoriaToActa(_token, payload) {
