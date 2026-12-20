@@ -259,7 +259,7 @@ async function resetOwnerPassword(rowNumber) {
   try {
     await callApi('adminResetPassword', window.STATE.token, { pis: o.pis });
     o.hasPassword = false;
-    showToast(t('savedOk'), 'ok');
+    showToast(t('passwordResetDone'), 'ok');
     renderAdmin_(window.STATE.cache.admin);
   } catch (err) {
     showToast(tErr(err.message), 'error');
