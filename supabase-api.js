@@ -1576,7 +1576,7 @@ const SUPABASE_ACTIONS = {
           <strong>${p.ordre}. ${escapeHtml(p.titol)}</strong>${p.afegitEnReunio ? ' <span style="font-size:11px;color:#0f766e;">(Punt afegit a la reunió)</span>' : ''}
           ${p.descripcio ? `<p style="margin:4px 0;color:#475569;">${escapeHtml(p.descripcio)}</p>` : ''}
           ${p.detallAcord ? `<p style="margin:4px 0;"><strong>Acord / Resolució:</strong> ${escapeHtml(p.detallAcord)}</p>` : ''}
-          ${(p.votsFavor != null || p.votsContra != null || p.abstencions != null) ? `<p style="margin:4px 0;font-size:12px;color:#475569;">Vots: A favor ${p.votsFavor ?? 0} · En contra ${p.votsContra ?? 0} · Abstencions ${p.abstencions ?? 0}</p>` : ''}
+          ${(p.votsFavor != null || p.votsContra != null || p.abstencions != null) ? `<p style="margin:4px 0;font-size:12px;color:#475569;">Vots: A favor ${p.votsFavor ?? 0} (${(p.votsFavor ?? 0) * 10}% de les quotes) · En contra ${p.votsContra ?? 0} (${(p.votsContra ?? 0) * 10}%) · Abstencions ${p.abstencions ?? 0} (${(p.abstencions ?? 0) * 10}%)</p>` : ''}
           ${(p.responsable || p.dataLimit) ? `<p style="margin:4px 0;font-size:12px;color:#475569;">${p.responsable ? `Responsable: ${escapeHtml(p.responsable)}` : ''}${p.dataLimit ? ` · Data límit: ${escapeHtml(p.dataLimit)}` : ''}</p>` : ''}
         </div>`).join('');
     };
@@ -1593,6 +1593,7 @@ const SUPABASE_ACTIONS = {
         <h1 style="margin:0 0 12px;">ACTA DE REUNIÓ ${escapeHtml((m.tipus || 'ORDINÀRIA').toUpperCase())}${isFinal ? '' : ' (ESBORRANY)'}</h1>
         <p><strong>Data:</strong> ${escapeHtml(m.data)} · <strong>Hora:</strong> ${escapeHtml(m.hora || '19:00h')} · <strong>Lloc:</strong> ${escapeHtml(m.lloc || 'Comunitat Saturno')}</p>
         <p><strong>Assistents:</strong> ${escapeHtml(assistentsStr)}</p>
+        ${assistentsDetall.length ? `<p style="font-size:13px;color:#475569;">Quota de participació representada: ${assistentsDetall.length * 10}% (cada pis té un 10%).</p>` : ''}
         ${assistentsDetall.some(a => a.senseVot) ? `<p><strong>Sense dret de vot (deutes pendents, art. 553-24 Codi civil de Catalunya):</strong> ${escapeHtml(assistentsDetall.filter(a => a.senseVot).map(a => a.pis).join(', '))}</p>` : ''}
         ${observacionsStr ? `<p><strong>Observacions:</strong> ${escapeHtml(observacionsStr)}</p>` : ''}
         <hr style="border:none;border-top:1px solid #cbd5e1;margin:16px 0;">
