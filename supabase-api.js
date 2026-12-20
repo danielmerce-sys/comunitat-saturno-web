@@ -2049,10 +2049,12 @@ const SUPABASE_ACTIONS = {
     const prof = await getCurrentSessionProfile();
     if (!prof.isBoard) throw new Error('FORBIDDEN');
     const sb = getSupabase();
-    const [data, residents] = await Promise.all([
+    const [data, residents, debtsRes] = await Promise.all([
       sb.from('propietaris').select('*').order('id').then(r => must(r, 'propietaris')),
-      sb.from('residents').select('*').order('id').then(r => must(r, 'residents'))
+      sb.from('residents').select('*').order('id').then(r => must(r, 'residents')),
+      sb.rpc('get_debts', { p_grace_days: 30 })
     ]);
+    const debts = (debtsRes && !debtsRes.error ? debtsRes.data : []) || [];
 
     const resByPis = {};
     (residents || []).forEach(r => {
@@ -2065,6 +2067,7 @@ const SUPABASE_ACTIONS = {
       ok: true,
       isBoard: prof.isBoard,
       driveUrl: 'https://drive.google.com/drive/folders/1aNbIq5J6AhPfRn5BVHL7ybrXSU9m5heF',
+      debts: debts.map(d => ({ pis: d.pis, nom: d.nom, any: d.any_suffix, mes: d.mes, importEur: Number(d.import_eur) || 0, diesRetard: d.dies_retard })),
       owners: (data || []).map(o => ({
         rowNumber: o.id,
         pis: o.pis,

@@ -19,11 +19,33 @@ async function loadAdmin() {
   }
 }
 
+function debtsCardHtml_(res) {
+  const owners = res.owners || [];
+  const byPis = {};
+  (res.debts || []).forEach(d => {
+    const o = byPis[d.pis] || (byPis[d.pis] = { pis: d.pis, nom: d.nom, items: [], total: 0, dies: 0 });
+    o.items.push(`T${{ 1: 1, 4: 2, 7: 3, 10: 4 }[d.mes] || d.mes} 20${d.any}`);
+    o.total += d.importEur;
+    o.dies = Math.max(o.dies, d.diesRetard);
+  });
+  const rows = Object.values(byPis).map(d => ({ ...d, owner: owners.find(o => o.pis === d.pis) }));
+  const flaggedNoDebt = owners.filter(o => o.alCorrent === false && !byPis[o.pis]);
+  const btn = (o, label, cls) => o ? `<button type="button" class="btn btn-sm ${cls}" data-action="admin-toggle-corrent" data-row="${Number(o.rowNumber)}">${escapeHtml(label)}</button>` : '';
+  const body = rows.length === 0 && flaggedNoDebt.length === 0
+    ? `<div class="empty-state">${escapeHtml(t('debtsNone'))}</div>`
+    : `<div class="table-wrap"><table class="mobile-cards"><thead><tr><th>${escapeHtml(t('colFlat'))}</th><th>${escapeHtml(t('name'))}</th><th>${escapeHtml(t('debtQuarters'))}</th><th>${escapeHtml(t('debtAmount'))}</th><th>${escapeHtml(t('debtDays'))}</th><th>${escapeHtml(t('alCorrentCol'))}</th><th></th></tr></thead><tbody>
+      ${rows.map(d => `<tr><td data-label="${escapeHtml(t('colFlat'))}"><strong>${escapeHtml(d.pis)}</strong></td><td data-label="${escapeHtml(t('name'))}">${escapeHtml(d.nom)}</td><td data-label="${escapeHtml(t('debtQuarters'))}">${escapeHtml(d.items.join(', '))}</td><td data-label="${escapeHtml(t('debtAmount'))}">${escapeHtml(formatEur(d.total))}</td><td data-label="${escapeHtml(t('debtDays'))}">${d.dies}</td><td data-label="${escapeHtml(t('alCorrentCol'))}">${escapeHtml(d.owner && d.owner.alCorrent === false ? tVal('No') : tVal('Sí'))}</td><td>${d.owner && d.owner.alCorrent !== false ? btn(d.owner, t('markNotUpToDate'), 'btn-danger') : ''}</td></tr>`).join('')}
+      ${flaggedNoDebt.map(o => `<tr><td data-label="${escapeHtml(t('colFlat'))}"><strong>${escapeHtml(o.pis)}</strong></td><td data-label="${escapeHtml(t('name'))}">${escapeHtml(`${o.nom || ''} ${o.cognoms || ''}`.trim())}</td><td colspan="3" data-label="">${escapeHtml(t('debtNoneButFlagged'))}</td><td data-label="${escapeHtml(t('alCorrentCol'))}">${escapeHtml(tVal('No'))}</td><td>${btn(o, t('markUpToDate'), '')}</td></tr>`).join('')}
+    </tbody></table></div>`;
+  return `<div class="card"><h3 style="margin-top:0;">${escapeHtml(t('debtsTitle'))}</h3><p style="margin:0 0 10px;font-size:13px;color:var(--muted);">${escapeHtml(t('debtsHelp'))}</p>${body}</div>`;
+}
+
 function renderAdmin_(res) {
   const sheetBtn = res.sheetUrl ? `<a class="btn btn-primary" href="${escapeHtml(safeUrl_(res.sheetUrl))}" target="_blank" rel="noopener">${icon('external-link')} ${t('openMasterSheet')}</a>` : '';
   document.getElementById('main-content').innerHTML = `
     ${toolbarHtml_(t('navAdmin'))}
     <div class="card" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">${sheetBtn}<a class="btn" href="${escapeHtml(safeUrl_(res.driveUrl))}" target="_blank" rel="noopener">${icon('folder')} ${t('openDriveFolder')}</a><button type="button" class="btn btn-primary" id="btn-sync-drive" onclick="syncDriveNow()">${icon('refresh')} ${t('syncDriveNow')}</button><div id="drive-sync-status" class="hidden" style="width:100%;margin-top:4px;"><div style="font-size:13px;color:var(--muted);margin-bottom:6px;" id="drive-sync-status-text"></div><div class="sync-progress-track" style="overflow:hidden;position:relative;"><div class="sync-progress-fill" style="width:35%;animation:cs-slide 1.2s ease-in-out infinite;"></div></div></div></div>
+    ${debtsCardHtml_(res)}
     <div class="card"><h3 style="margin-top:0;">${t('ownersDirectory')}</h3><div class="table-wrap"><table class="mobile-cards admin-table"><thead><tr><th>${t('colFlat')}</th><th>${t('name')}</th><th>${t('email')}</th><th>${t('phone')}</th><th>${escapeHtml(t('residentCol'))}</th><th>${t('colRole')}</th><th>${escapeHtml(t('passwordCol'))}</th><th>${escapeHtml(t('alCorrentCol'))}</th><th>${t('activeUserLabel')}</th><th>${t('colActions')}</th></tr></thead><tbody>
     ${res.owners.map(o => {
       const isAct = typeof o.actiu === 'boolean' ? o.actiu : String(o.actiu || 'Sí').toLowerCase() !== 'no';
