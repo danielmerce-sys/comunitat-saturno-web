@@ -12,6 +12,12 @@ registerActions({
   'modal-send-convocatoria': (el) => modalSendConvocatoria(el.dataset.reunio, el.dataset.resend === 'true'),
   'reopen-convocatoria': (el) => runReopenConvocatoria(el, el.dataset.reunio),
   'open-meeting-room': (el) => openMeetingRoom(el.dataset.reunio),
+  'start-meeting': (el) => runStartMeeting(el, el.dataset.reunio),
+  'close-meeting': (el) => runCloseMeeting(el, el.dataset.reunio),
+  'point-wont-do': (el) => modalWontDo(el.dataset.punt),
+  'discard-topic': (el) => modalDiscardTopic(el.dataset.id),
+  'submit-wont-do': (el) => submitWontDo(el.dataset.punt),
+  'submit-discard-topic': (el) => submitDiscardTopic(el.dataset.id),
   'approve-acta': (el) => runApproveActa(el, el.dataset.reunio),
   'modal-edit-meeting': (el) => modalEditMeeting(el.dataset.reunio),
   'delete-meeting': (el) => runDeleteMeeting(el.dataset.reunio),
@@ -114,7 +120,7 @@ function isActaApproved_(estat) {
 }
 
 function meetingStage_(estat) {
-  if (estat === 'Convocada') return 1;
+  if (estat === 'Convocada' || estat === 'En_Curs') return 1;
   if (estat === 'Acta_Esborrany') return 2;
   if (isActaApproved_(estat)) return 3;
   return 0;
@@ -261,6 +267,7 @@ function renderMeetings_(res) {
       </div>
       ${pt.descripcio ? `<div class="point-card-desc">${escapeHtml(pt.descripcio)}</div>` : ''}
       ${pt.detallAcord ? `<div class="point-card-desc"><strong>${escapeHtml(t('agreementDetailLabel'))}:</strong> ${escapeHtml(pt.detallAcord)}</div>` : ''}
+      ${pt.estatExecucio === 'No fet' && pt.motiuNoFet ? `<div class="point-card-desc"><strong>${escapeHtml(t('notDoneReasonLabel'))}:</strong> ${escapeHtml(pt.motiuNoFet)}</div>` : ''}
       ${(pt.votsFavor != null || pt.votsContra != null || pt.abstencions != null) ? `<div class="point-card-meta">${escapeHtml(t('votesFavor'))}: ${pt.votsFavor ?? 0} · ${escapeHtml(t('votesAgainst'))}: ${pt.votsContra ?? 0} · ${escapeHtml(t('votesAbstain'))}: ${pt.abstencions ?? 0}</div>` : ''}
       ${(pt.responsable || pt.dataLimit || pt.dataCompliment) ? `<div class="point-card-meta">
         ${pt.responsable ? `<span>${escapeHtml(t('responsibleLabel'))}: ${escapeHtml(pt.responsable)}</span>` : ''}
@@ -268,13 +275,18 @@ function renderMeetings_(res) {
         ${pt.dataCompliment ? `<span>· ${escapeHtml(t('doneLabel'))}: ${escapeHtml(formatShortDate_(pt.dataCompliment))}</span>` : ''}
       </div>` : ''}
       <div class="point-card-actions">
-        ${res.isBoard && isApprovedActa && pt.decisio === 'Aprovat' && pt.requereixActuacio ? `
+        ${res.isBoard && r.estat === 'Acta_Aprovada' && pt.decisio === 'Aprovat' && pt.requereixActuacio ? (pt.estatExecucio === 'Fet' ? `
+          <button type="button" class="btn btn-sm btn-tonal-ok" aria-pressed="true" aria-label="${escapeHtml(t('undoDoneBtn'))}: ${escapeHtml(pt.titol)}"
+            data-action="toggle-point-done" data-punt="${escapeHtml(pt.idPunt)}" data-next="Pendent">${icon('check-circle')} ${escapeHtml(t('doneLabel'))} · ${escapeHtml(t('undoDoneBtn'))}</button>` : `
+          <button type="button" class="btn btn-sm" aria-label="${escapeHtml(t('doneLabel'))}: ${escapeHtml(pt.titol)}"
+            data-action="toggle-point-done" data-punt="${escapeHtml(pt.idPunt)}" data-next="Fet">${icon('check')} ${escapeHtml(t('markDoneBtn'))}</button>
+          <button type="button" class="btn btn-sm" data-action="point-wont-do" data-punt="${escapeHtml(pt.idPunt)}">${escapeHtml(t('wontDoBtn'))}</button>`) : (res.isBoard && isApprovedActa && pt.decisio === 'Aprovat' && pt.requereixActuacio ? `
           <button type="button" class="btn btn-sm ${pt.estatExecucio === 'Fet' ? 'btn-tonal-ok' : ''}"
             aria-pressed="${pt.estatExecucio === 'Fet'}"
             aria-label="${escapeHtml(pt.estatExecucio === 'Fet' ? t('notDoneLabel') : t('doneLabel'))}: ${escapeHtml(pt.titol)}"
-            data-action="toggle-point-done" data-punt="${escapeHtml(pt.idPunt)}" data-next="${pt.estatExecucio === 'Fet' ? 'No fet' : 'Fet'}">
+            data-action="toggle-point-done" data-punt="${escapeHtml(pt.idPunt)}" data-next="${pt.estatExecucio === 'Fet' ? 'Pendent' : 'Fet'}">
             ${pt.estatExecucio === 'Fet' ? icon('check-circle') + ' ' + escapeHtml(t('doneLabel')) : icon('check') + ' ' + escapeHtml(t('markDoneBtn'))}
-          </button>` : ''}
+          </button>` : '')}
         ${res.isBoard || docsCount > 0 ? `<button type="button" class="btn btn-sm" data-ent-type="Punt_Reunio" data-ent-id="${escapeHtml(pt.idPunt)}" data-ent-title="${escapeHtml(pt.titol)}" onclick="modalEntityDocs(this.dataset.entType, this.dataset.entId, this.dataset.entTitle)" aria-label="${escapeHtml(t('docsLinked'))} (${docsCount})">
           ${icon('paperclip')} ${docsCount > 0 ? `${escapeHtml(t('docsLinked'))} (${docsCount})` : ''}
         </button>` : ''}
@@ -295,15 +307,21 @@ function renderMeetings_(res) {
     const id = escapeHtml(r.idReunio);
     let text = '';
     let btn = '';
+    const inProgress = r.estat === 'En_Curs';
     if (stage === 0) {
       text = t('nextStepDraft');
       btn = `<button type="button" class="btn btn-sm btn-primary" data-action="modal-send-convocatoria" data-reunio="${id}" data-resend="false">${icon('file')} ${escapeHtml(t('sendConvBtn'))}</button>`;
     } else if (stage === 1) {
-      text = t('nextStepCalled');
-      btn = `<button type="button" class="btn btn-sm btn-primary" data-action="open-meeting-room" data-reunio="${id}">${icon('meetings')} ${escapeHtml(t('startMeetingBtn'))}</button>`;
+      text = inProgress ? t('nextStepInProgress') : t('nextStepCalled');
+      btn = inProgress
+        ? `<button type="button" class="btn btn-sm btn-primary" data-action="open-meeting-room" data-reunio="${id}">${icon('meetings')} ${escapeHtml(t('continueMeetingBtn'))}</button>`
+        : `<button type="button" class="btn btn-sm btn-primary" data-action="start-meeting" data-reunio="${id}">${icon('meetings')} ${escapeHtml(t('startMeetingBtn'))}</button>`;
     } else if (stage === 2) {
       text = t('nextStepActaDraft');
       btn = `<button type="button" class="btn btn-sm btn-primary" data-action="approve-acta" data-reunio="${id}">${icon('lock')} ${escapeHtml(t('approveAndSendActaBtn'))}</button>`;
+    } else if (r.estat === 'Acta_Aprovada') {
+      text = t('nextStepClose');
+      btn = `<button type="button" class="btn btn-sm btn-primary" data-action="close-meeting" data-reunio="${id}">${icon('lock')} ${escapeHtml(t('closeMeetingBtn'))}</button>`;
     } else {
       return '';
     }
@@ -348,11 +366,11 @@ function renderMeetings_(res) {
 
     const secondary = [];
     if (res.isBoard) {
-      if (stage <= 1) {
+      if (stage <= 1 && r.estat !== 'En_Curs') {
         secondary.push(`<button type="button" class="btn btn-sm" data-action="modal-add-point" data-reunio="${id}">${icon('plus')} ${escapeHtml(t('addPoint'))}</button>`);
         secondary.push(`<button type="button" class="btn btn-sm" data-action="modal-import-topics" data-reunio="${id}">${icon('plus')} ${escapeHtml(t('importTopicsBtn'))}</button>`);
       }
-      if (stage === 1) secondary.push(`<button type="button" class="btn btn-sm" data-action="modal-send-convocatoria" data-reunio="${id}" data-resend="true">${icon('edit')} ${escapeHtml(t('modifyResendConvBtn'))}</button>`);
+      if (stage === 1 && r.estat !== 'En_Curs') secondary.push(`<button type="button" class="btn btn-sm" data-action="modal-send-convocatoria" data-reunio="${id}" data-resend="true">${icon('edit')} ${escapeHtml(t('modifyResendConvBtn'))}</button>`);
       if (stage === 2) secondary.push(`<button type="button" class="btn btn-sm" data-action="open-meeting-room" data-reunio="${id}">${icon('edit')} ${escapeHtml(t('reviewActaBtn'))}</button>`);
       if (stage <= 2) {
         secondary.push(`<button type="button" class="btn btn-sm btn-icon" data-action="modal-edit-meeting" data-reunio="${id}" aria-label="${escapeHtml(t('editMeetingLabel'))}" title="${escapeHtml(t('editMeetingLabel'))}">${icon('edit')}</button>`);
@@ -452,7 +470,7 @@ function renderMeetings_(res) {
         <div class="table-wrap" style="margin-top:10px;">
           <table class="mobile-cards">
             <thead><tr>${res.isBoard ? `<th style="width:32px;"></th>` : ''}<th>${escapeHtml(t('colTitle'))}</th><th>${escapeHtml(t('colProposedBy'))}</th><th>${escapeHtml(t('colPriority'))}</th><th>${escapeHtml(t('colStatus'))}</th><th>${escapeHtml(t('docsLinked'))}</th>${res.isBoard ? `<th>${escapeHtml(t('colActions'))}</th>` : ''}</tr></thead>
-            <tbody>${topicsList.length === 0 ? `<tr><td colspan="${res.isBoard ? 7 : 5}" class="empty-state">—</td></tr>` : topicsList.map(tp => `<tr>${res.isBoard ? `<td data-label=""><input type="checkbox" class="mt-topic-select-cb" value="${escapeHtml(tp.id)}" ${tp.estat === 'Resolt' ? 'disabled' : ''} aria-label="${escapeHtml(tp.titol)}"></td>` : ''}<td data-label="${escapeHtml(t('colTitle'))}"><strong>${escapeHtml(tp.titol)}</strong>${tp.detall ? `<div style="font-size:12px;color:var(--muted);">${escapeHtml(tp.detall)}</div>` : ''}</td><td data-label="${escapeHtml(t('colProposedBy'))}">${escapeHtml(tp.proposatPer)}</td><td data-label="${escapeHtml(t('colPriority'))}">${escapeHtml(tVal(tp.prioritat))}</td><td data-label="${escapeHtml(t('colStatus'))}"><span class="badge">${escapeHtml(tVal(tp.estat))}</span>${tp.idReunio ? ` <button type="button" class="btn btn-sm" style="padding:2px 8px;font-size:11px;" data-action="focus-meeting" data-id="${escapeHtml(tp.idReunio)}" aria-label="${escapeHtml(t('viewMeetingLabel'))}" title="${escapeHtml(t('viewMeetingLabel'))}">${icon('meetings')}</button>` : ''}</td><td data-label="${escapeHtml(t('docsLinked'))}"><button type="button" class="btn btn-sm" data-ent-type="Tema_Pendent" data-ent-id="${escapeHtml(tp.id)}" data-ent-title="${escapeHtml(tp.titol)}" onclick="modalEntityDocs(this.dataset.entType, this.dataset.entId, this.dataset.entTitle)">${icon('paperclip')} (${(tp.docs || []).length})</button></td>${res.isBoard ? `<td data-label="" style="white-space:nowrap;"><button type="button" class="btn btn-sm btn-icon" data-tid="${escapeHtml(tp.id || tp.rowNumber)}" onclick="modalEditTopic(this.dataset.tid, 'meetings')" aria-label="${escapeHtml(t('editField'))}">${icon('edit')}</button> <button type="button" class="btn btn-sm btn-icon" data-tid="${escapeHtml(tp.id || tp.rowNumber)}" onclick="runDeleteTopic(this.dataset.tid, 'meetings')" aria-label="${escapeHtml(t('deleteBtn'))}">${icon('trash')}</button></td>` : ''}</tr>`).join('')}</tbody>
+            <tbody>${topicsList.length === 0 ? `<tr><td colspan="${res.isBoard ? 7 : 5}" class="empty-state">—</td></tr>` : topicsList.map(tp => `<tr>${res.isBoard ? `<td data-label=""><input type="checkbox" class="mt-topic-select-cb" value="${escapeHtml(tp.id)}" ${tp.estat !== 'Obert' ? 'disabled' : ''} aria-label="${escapeHtml(tp.titol)}"></td>` : ''}<td data-label="${escapeHtml(t('colTitle'))}"><strong>${escapeHtml(tp.titol)}</strong>${tp.detall ? `<div style="font-size:12px;color:var(--muted);">${escapeHtml(tp.detall)}</div>` : ''}</td><td data-label="${escapeHtml(t('colProposedBy'))}">${escapeHtml(tp.proposatPer)}</td><td data-label="${escapeHtml(t('colPriority'))}">${escapeHtml(tVal(tp.prioritat))}</td><td data-label="${escapeHtml(t('colStatus'))}"><span class="badge">${escapeHtml(tVal(tp.estat))}</span>${tp.estat === 'Descartat' && tp.motiuDescart ? `<div style="font-size:12px;color:var(--muted);">${escapeHtml(tp.motiuDescart)}</div>` : ''}${tp.idReunio ? ` <button type="button" class="btn btn-sm" style="padding:2px 8px;font-size:11px;" data-action="focus-meeting" data-id="${escapeHtml(tp.idReunio)}" aria-label="${escapeHtml(t('viewMeetingLabel'))}" title="${escapeHtml(t('viewMeetingLabel'))}">${icon('meetings')}</button>` : ''}</td><td data-label="${escapeHtml(t('docsLinked'))}"><button type="button" class="btn btn-sm" data-ent-type="Tema_Pendent" data-ent-id="${escapeHtml(tp.id)}" data-ent-title="${escapeHtml(tp.titol)}" onclick="modalEntityDocs(this.dataset.entType, this.dataset.entId, this.dataset.entTitle)">${icon('paperclip')} (${(tp.docs || []).length})</button></td>${res.isBoard ? `<td data-label="" style="white-space:nowrap;">${tp.estat === 'Obert' ? `<button type="button" class="btn btn-sm" data-action="discard-topic" data-id="${escapeHtml(tp.id)}">${escapeHtml(t('discardTopicBtn'))}</button> ` : ''}<button type="button" class="btn btn-sm btn-icon" data-tid="${escapeHtml(tp.id || tp.rowNumber)}" onclick="modalEditTopic(this.dataset.tid, 'meetings')" aria-label="${escapeHtml(t('editField'))}">${icon('edit')}</button> <button type="button" class="btn btn-sm btn-icon" data-tid="${escapeHtml(tp.id || tp.rowNumber)}" onclick="runDeleteTopic(this.dataset.tid, 'meetings')" aria-label="${escapeHtml(t('deleteBtn'))}">${icon('trash')}</button></td>` : ''}</tr>`).join('')}</tbody>
           </table>
         </div>
       </div>`;
@@ -1734,6 +1752,90 @@ function runApproveActa(btn, idReunio) {
   }, false);
 }
 
+async function runStartMeeting(btn, idReunio) {
+  if (btn) btn.disabled = true;
+  try {
+    const mt = window.STATE.cache.meetings || {};
+    const m = (mt.reunions || []).find(r => r.idReunio === idReunio);
+    if (!m || m.estat === 'Convocada') await callApi('activateMeeting', window.STATE.token, idReunio);
+    invalidateMeetingsCache_();
+    window._activeMeetingRoomId = idReunio;
+    navigate('meetings', true);
+  } catch (err) {
+    if (btn) btn.disabled = false;
+    showToast(tErr(err.message), 'error');
+  }
+}
+
+function runCloseMeeting(btn, idReunio) {
+  openConfirmModal(t('closeMeetingConfirm'), async () => {
+    try {
+      await callApi('closeMeeting', window.STATE.token, idReunio);
+      showToast(t('meetingClosedOk'), 'ok');
+      invalidateMeetingsCache_();
+      navigate('meetings', true);
+    } catch (err) {
+      showToast(tErr(err.message), 'error');
+    }
+  }, false);
+}
+
+function modalWontDo(idPunt) {
+  openModal(t('wontDoTitle'), `
+    <form data-action="submit-wont-do" data-punt="${escapeHtml(idPunt)}">
+      <label>${escapeHtml(t('wontDoReasonLabel'))}</label>
+      <textarea id="m-wd-reason" rows="3" required></textarea>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;">
+        <button type="button" class="btn" onclick="closeModal()">${escapeHtml(t('cancel'))}</button>
+        <button type="submit" class="btn btn-primary">${escapeHtml(t('save'))}</button>
+      </div>
+    </form>`);
+}
+
+async function submitWontDo(idPunt) {
+  const motiu = (document.getElementById('m-wd-reason').value || '').trim();
+  if (!motiu) { showModalError(tErr('REASON_REQUIRED')); return; }
+  setModalBusy(true);
+  try {
+    await callApi('updatePointExecution', window.STATE.token, { idPunt, estatExecucio: 'No fet', motiu });
+    closeModal();
+    showToast(t('savedOk'), 'ok');
+    invalidateMeetingsCache_();
+    navigate('meetings', true);
+  } catch (err) {
+    setModalBusy(false);
+    showModalError(tErr(err.message));
+  }
+}
+
+function modalDiscardTopic(id) {
+  openModal(t('discardTopicTitle'), `
+    <form data-action="submit-discard-topic" data-id="${escapeHtml(id)}">
+      <label>${escapeHtml(t('discardReasonLabel'))}</label>
+      <textarea id="m-dt-reason" rows="3" required></textarea>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;">
+        <button type="button" class="btn" onclick="closeModal()">${escapeHtml(t('cancel'))}</button>
+        <button type="submit" class="btn btn-primary">${escapeHtml(t('discardTopicBtn'))}</button>
+      </div>
+    </form>`);
+}
+
+async function submitDiscardTopic(id) {
+  const motiu = (document.getElementById('m-dt-reason').value || '').trim();
+  if (!motiu) { showModalError(tErr('REASON_REQUIRED')); return; }
+  setModalBusy(true);
+  try {
+    await callApi('discardTopic', window.STATE.token, { id, motiu });
+    closeModal();
+    showToast(t('savedOk'), 'ok');
+    invalidateMeetingsCache_();
+    navigate('meetings', true);
+  } catch (err) {
+    setModalBusy(false);
+    showModalError(tErr(err.message));
+  }
+}
+
 async function togglePointDone(btn, idPunt, nextStatus) {
   const mt = window.STATE.cache.meetings;
   if (mt && Array.isArray(mt.reunions)) {
@@ -1742,6 +1844,7 @@ async function togglePointDone(btn, idPunt, nextStatus) {
       (r.punts || []).forEach(p => {
         if (p.idPunt === idPunt) {
           p.estatExecucio = nextStatus;
+          p.motiuNoFet = '';
           p.dataCompliment = nextStatus === 'Fet' ? todayIso : '';
         }
       });

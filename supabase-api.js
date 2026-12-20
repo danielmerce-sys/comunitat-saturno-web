@@ -339,6 +339,7 @@ function mapMeetingPoint_(p, docsList) {
     detallAcord: p.detall_acord,
     requereixActuacio: p.requereix_actuacio,
     estatExecucio: p.estat_execucio,
+    motiuNoFet: p.motiu_no_fet || '',
     responsable: p.responsable,
     dataLimit: p.data_limit || '',
     dataCompliment: p.data_compliment || '',
@@ -364,6 +365,12 @@ function normalizeBooleanActiu_(val) {
   const s = String(val ?? '').trim().toLowerCase();
   if (s === 'no' || s === 'false' || s === '0') return false;
   return true;
+}
+
+// Les funcions fl_* llancen codis com MEETING_NOT_EDITABLE; es passen tal qual al text d'error.
+function rpcErrCode_(err) {
+  const m = String((err && err.message) || '').match(/[A-Z][A-Z_]{3,}/);
+  return m ? m[0] : (err && err.message) || 'ERROR';
 }
 
 const SUPABASE_ACTIONS = {
@@ -540,7 +547,7 @@ const SUPABASE_ACTIONS = {
       latestMovements: (movs || []).slice(0, 5).map(m => ({ idHash: m.id_hash, data: m.data, concepte: m.concepte, import: Number(m.import), saldo: Number(m.saldo), categoria: m.categoria })),
       openTopicsCount: openTopics.length,
       pendingTopicsCount: openTopics.length,
-      topics: (temas || []).map(t => ({ id: t.id, dataAlta: t.data_alta, titol: t.titol, detall: t.detall, proposatPer: t.proposat_per, estat: t.estat, prioritat: t.prioritat })),
+      topics: (temas || []).map(t => ({ id: t.id, dataAlta: t.data_alta, titol: t.titol, detall: t.detall, proposatPer: t.proposat_per, estat: t.estat, motiuDescart: t.motiu_descart || '', prioritat: t.prioritat })),
       nextMeeting: latestReu,
       latestActa,
       latestActaDoc: latestActaRow && latestActaRow.doc_acta_url ? { name: `${latestActaRow.data}-Acta`, url: latestActaRow.doc_acta_url } : null,
@@ -1222,6 +1229,7 @@ const SUPABASE_ACTIONS = {
           detall: t.detall,
           proposatPer: t.proposat_per,
           estat: t.estat,
+          motiuDescart: t.motiu_descart || '',
           prioritat: t.prioritat,
           idReunio: linkedMt ? linkedMt.idReunio : '',
           decisioReunio: linkedMt ? linkedMt.decisio : '',
@@ -1289,6 +1297,7 @@ const SUPABASE_ACTIONS = {
         titol: p.titol,
         descripcio: p.descripcio || '',
         origen_tema_id: p.origenTemaId || '',
+        tema_id: p.origenTemaId || null,
         decisio_junta: 'Pendent',
         requereix_actuacio: Boolean(p.requereixActuacio),
         estat_execucio: p.requereixActuacio ? 'No fet' : 'N/A'
@@ -1298,30 +1307,17 @@ const SUPABASE_ACTIONS = {
 
       const topicIds = payload.punts.map(p => p.origenTemaId).filter(Boolean);
       if (topicIds.length > 0) {
-        const { error: tErr } = await sb.from('temes_pendents').update({ estat: 'Assignat' }).in('id', topicIds);
+        const { error: tErr } = await sb.from('temes_pendents').update({ estat: 'Seleccionat', reunio_id: id }).in('id', topicIds);
         if (tErr) console.warn('[TopicsUpdate]', tErr.message);
       }
     }
 
     if (!isNew && Array.isArray(payload.importTopics) && payload.importTopics.length > 0) {
-      const { count } = await sb.from('punts_reunio').select('id_punt', { count: 'exact', head: true }).eq('id_reunio', id);
-      let nextOrd = (count || 0) + 1;
-      const newPunts = payload.importTopics.map(tp => ({
-        id_punt: genShortId('P'),
-        id_reunio: id,
-        ordre: nextOrd++,
-        titol: tp.titol,
-        descripcio: tp.descripcio || '',
-        origen_tema_id: tp.origenTemaId || '',
-        decisio_junta: 'Pendent',
-        requereix_actuacio: true,
-        estat_execucio: 'No fet'
-      }));
-      const { error: impErr } = await sb.from('punts_reunio').insert(newPunts);
-      if (impErr) throw new Error(impErr.message);
+      // Un sol pas atòmic: crea els punts i passa els temes a «Seleccionat».
       const topicIds = payload.importTopics.map(p => p.origenTemaId).filter(Boolean);
       if (topicIds.length > 0) {
-        await sb.from('temes_pendents').update({ estat: 'Assignat' }).in('id', topicIds);
+        const { error: impErr } = await sb.rpc('fl_select_topics', { p_reunio: id, p_topics: topicIds });
+        if (impErr) throw new Error(rpcErrCode_(impErr));
       }
     }
 
@@ -1367,7 +1363,7 @@ const SUPABASE_ACTIONS = {
     const { error } = await sb.from('punts_reunio').delete().eq('id_punt', idPunt);
     if (error) throw new Error(error.message);
     if (pt && pt.origen_tema_id) {
-      await sb.from('temes_pendents').update({ estat: 'Obert' }).eq('id', pt.origen_tema_id).eq('estat', 'Assignat');
+      await sb.from('temes_pendents').update({ estat: 'Obert', reunio_id: null }).eq('id', pt.origen_tema_id).in('estat', ['Assignat', 'Seleccionat']);
     }
     return { ok: true };
   },
@@ -1637,8 +1633,11 @@ const SUPABASE_ACTIONS = {
     for (const pt of (m.punts || [])) {
       if (!pt.origenTemaId) continue;
       if (pt.decisio === 'Ajornat' && payload.reopenDeferredTopics !== false) {
-        await sb.from('temes_pendents').update({ estat: 'Obert' }).eq('id', pt.origenTemaId);
-      } else if (pt.decisio === 'Aprovat' || pt.decisio === 'No aprovat') {
+        await sb.from('temes_pendents').update({ estat: 'Obert', reunio_id: null }).eq('id', pt.origenTemaId);
+      } else if (pt.decisio === 'Aprovat') {
+        // Aprovat: el tema queda «Assignat» fins que el punt es dona per fet o no fet (seguiment).
+        await sb.from('temes_pendents').update({ estat: 'Assignat' }).eq('id', pt.origenTemaId);
+      } else if (pt.decisio === 'No aprovat') {
         await sb.from('temes_pendents').update({ estat: 'Resolt' }).eq('id', pt.origenTemaId);
       }
     }
@@ -1671,7 +1670,35 @@ const SUPABASE_ACTIONS = {
     });
   },
 
+  async activateMeeting(_token, idReunio) {
+    const { error } = await getSupabase().rpc('fl_activate_meeting', { p_reunio: idReunio });
+    if (error) throw new Error(rpcErrCode_(error));
+    return { ok: true };
+  },
+
+  async closeMeeting(_token, idReunio) {
+    const { error } = await getSupabase().rpc('fl_close_meeting', { p_reunio: idReunio });
+    if (error) throw new Error(rpcErrCode_(error));
+    return { ok: true };
+  },
+
+  async discardTopic(_token, payload) {
+    const { error } = await getSupabase().rpc('fl_discard_topic', { p_tema: payload.id, p_motiu: payload.motiu || '' });
+    if (error) throw new Error(rpcErrCode_(error));
+    return { ok: true };
+  },
+
   async updatePointExecution(_token, payload) {
+    const sb0 = getSupabase();
+    const { data: pt0 } = await sb0.from('punts_reunio').select('decisio_junta, id_reunio').eq('id_punt', payload.idPunt).maybeSingle();
+    if (pt0 && pt0.decisio_junta === 'Aprovat') {
+      const { data: r0 } = await sb0.from('reunions').select('estat').eq('id_reunio', pt0.id_reunio).maybeSingle();
+      if (r0 && r0.estat === 'Acta_Aprovada') {
+        const { error: fErr } = await sb0.rpc('fl_set_followup', { p_punt: payload.idPunt, p_estat: payload.estatExecucio, p_motiu: payload.motiu || '' });
+        if (fErr) throw new Error(rpcErrCode_(fErr));
+        return { ok: true };
+      }
+    }
     const update = {
       estat_execucio: payload.estatExecucio,
       data_compliment: payload.estatExecucio === 'Fet' ? new Date().toISOString().slice(0, 10) : null
@@ -2048,6 +2075,7 @@ const SUPABASE_ACTIONS = {
         rol: o.rol,
         idioma: o.idioma,
         hasPassword: Boolean(o.has_password),
+        alCorrent: o.al_corrent !== false,
         actiu: Boolean(o.actiu),
         resident: resByPis[o.pis] || null
       }))
@@ -2073,6 +2101,7 @@ const SUPABASE_ACTIONS = {
     if (payload.telefon !== undefined) update.telefon = payload.telefon;
     if (payload.actiu !== undefined) update.actiu = normalizeBooleanActiu_(payload.actiu);
     if (payload.resetPassword !== undefined) update.has_password = Boolean(payload.resetPassword);
+    if (payload.alCorrent !== undefined) update.al_corrent = Boolean(payload.alCorrent);
     if (payload.correu !== undefined) {
       const clean = String(payload.correu || '').trim().toLowerCase();
       update.correu = clean;
@@ -2152,6 +2181,9 @@ const ACTION_DRIVE_SCOPES = {
   transferConvocatoriaToActa: ['reunions'],
   approveActa: ['reunions'],
   updatePointExecution: ['reunions'],
+  activateMeeting: ['reunions'],
+  closeMeeting: ['reunions'],
+  discardTopic: ['obres'],
   deleteMeeting: ['reunions'],
   saveMeetingsOrder: ['reunions'],
   savePendingTopic: ['obres'],
