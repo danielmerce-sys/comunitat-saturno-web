@@ -1332,9 +1332,10 @@ function renderMeetingRoomView_(res, m) {
 
   const renderAttendanceRow = (o) => {
     const prev = savedAttMap[o.pis] || { estat: 'Present', representatPer: '' };
+    const noVote = o.alCorrent === false;
     return `
-      <div class="mr-att-row" data-pis="${escapeHtml(o.pis)}" data-nom="${escapeHtml(o.nom)}" style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:6px 10px;border:1px solid var(--border);border-radius:8px;">
-        <div style="font-size:13px;"><strong>${escapeHtml(o.pis)}</strong> ${o.nom ? `· ${escapeHtml(o.nom)}` : ''}</div>
+      <div class="mr-att-row" data-sensevot="${noVote ? '1' : ''}" data-pis="${escapeHtml(o.pis)}" data-nom="${escapeHtml(o.nom)}" style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:6px 10px;border:1px solid var(--border);border-radius:8px;">
+        <div style="font-size:13px;"><strong>${escapeHtml(o.pis)}</strong> ${o.nom ? `· ${escapeHtml(o.nom)}` : ''} ${noVote ? `<span class="badge badge-danger" title="${escapeHtml(t('alCorrentNo'))}">${escapeHtml(t('noVoteBadge'))}</span>` : ''}</div>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
           <select class="mr-att-status" onchange="updateQuorumCounter_()" style="width:auto;margin:0;padding:4px 8px;font-size:12px;">
             <option value="Present" ${prev.estat === 'Present' ? 'selected' : ''}>${escapeHtml(t('presentLabel'))}</option>
@@ -1560,7 +1561,8 @@ async function submitFinalizeMeeting(idReunio) {
       pis: r.getAttribute('data-pis'),
       nom: r.getAttribute('data-nom'),
       estat: r.querySelector('.mr-att-status').value,
-      representatPer: r.querySelector('.mr-att-rep').value.trim()
+      representatPer: r.querySelector('.mr-att-rep').value.trim(),
+      senseVot: r.getAttribute('data-sensevot') === '1'
     }));
     const activeAtt = assistentsDetall.filter(a => a.estat !== 'Absent');
     assistents = activeAtt.map(a => a.estat === 'Representat' && a.representatPer ? `${a.pis} (rep. ${a.representatPer})` : a.pis).join(', ');

@@ -1139,7 +1139,7 @@ const SUPABASE_ACTIONS = {
       sb.from('reformes_incidencies').select('id,any_num,titol').order('data_actualitzacio', { ascending: false }).then(r => must(r, 'reformes_incidencies')),
       sb.from(movsTable_(prof)).select('id_hash,data,concepte,import').order('data', { ascending: false }).limit(40).then(r => must(r, 'moviments_banc')),
       prof.isBoard
-        ? sb.from('propietaris').select('pis,nom,cognoms,actiu').eq('actiu', true).order('pis').then(r => must(r, 'propietaris'))
+        ? sb.from('propietaris').select('pis,nom,cognoms,actiu,al_corrent').eq('actiu', true).order('pis').then(r => must(r, 'propietaris'))
         : sb.rpc('get_directori_veins').then(r => must(r, 'directori_veins')),
       fetchDriveDocs()
     ]);
@@ -1215,7 +1215,8 @@ const SUPABASE_ACTIONS = {
       }),
       owners: (owners || []).map(o => ({
         pis: o.pis,
-        nom: [o.nom, o.cognoms].filter(Boolean).join(' ').trim()
+        nom: [o.nom, o.cognoms].filter(Boolean).join(' ').trim(),
+        alCorrent: o.al_corrent !== false
       })),
       works: (works || []).map(w => ({ id: w.id, any: w.any_num, titol: w.titol })),
       recentMovements: (recentMovs || []).map(m => ({ idHash: m.id_hash, data: m.data, concepte: m.concepte, import: Number(m.import) })),
@@ -1443,6 +1444,13 @@ const SUPABASE_ACTIONS = {
         ${p.descripcio ? `<p style="margin:4px 0 0;color:#475569;">${escapeHtml(p.descripcio)}</p>` : ''}
       </div>`).join('');
 
+    // LPH art. 16.2: la convocatòria ha d'incloure la relació de propietaris no al corrent i l'avís de pèrdua de vot.
+    const senseVotPisos = (data.owners || []).filter(o => o.alCorrent === false).map(o => o.pis);
+    const morososHtml = senseVotPisos.length > 0 ? `
+        <h3>Propietaris no al corrent de pagament</h3>
+        <p>Pisos: <strong>${escapeHtml(senseVotPisos.join(', '))}</strong>.</p>
+        <p style="color:#475569;">D'acord amb l'article 15.2 de la Llei de Propietat Horitzontal, els propietaris que no estiguin al corrent de les obligacions vençudes amb la comunitat poden assistir a la reunió i participar en les deliberacions, però no tenen dret de vot mentre no es posin al corrent o consignin judicialment o notarialment el deute.</p>` : '';
+
     const rectBanner = isRectificacio
       ? `<div style="background:#fef3c7;border:1px solid #f59e0b;padding:10px 14px;border-radius:6px;margin-bottom:14px;">
           <strong>RECTIFICACIÓ (Versió ${nextVersio}):</strong> Aquesta convocatòria substitueix l'anterior.${motiuCanvi ? `<br><em>Motiu: ${escapeHtml(motiuCanvi)}</em>` : ''}
@@ -1460,6 +1468,7 @@ const SUPABASE_ACTIONS = {
         <hr style="border:none;border-top:1px solid #cbd5e1;margin:16px 0;">
         <h3>Ordre del dia</h3>
         ${puntsHtml || '<p>Sense punts definits.</p>'}
+        ${morososHtml}
       </div>`;
 
     const emailSubject = isRectificacio
@@ -1582,6 +1591,7 @@ const SUPABASE_ACTIONS = {
         <h1 style="margin:0 0 12px;">ACTA DE REUNIÓ ${escapeHtml((m.tipus || 'ORDINÀRIA').toUpperCase())}${isFinal ? '' : ' (ESBORRANY)'}</h1>
         <p><strong>Data:</strong> ${escapeHtml(m.data)} · <strong>Hora:</strong> ${escapeHtml(m.hora || '19:00h')} · <strong>Lloc:</strong> ${escapeHtml(m.lloc || 'Comunitat Saturno')}</p>
         <p><strong>Assistents:</strong> ${escapeHtml(assistentsStr)}</p>
+        ${assistentsDetall.some(a => a.senseVot) ? `<p><strong>Sense dret de vot (no al corrent de pagament, art. 15.2 LPH):</strong> ${escapeHtml(assistentsDetall.filter(a => a.senseVot).map(a => a.pis).join(', '))}</p>` : ''}
         ${observacionsStr ? `<p><strong>Observacions:</strong> ${escapeHtml(observacionsStr)}</p>` : ''}
         <hr style="border:none;border-top:1px solid #cbd5e1;margin:16px 0;">
         ${renderPtsSection('1. Punts aprovats', approvedPts, 'Cap punt aprovat.')}
