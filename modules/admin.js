@@ -2,7 +2,6 @@ registerActions({
   'admin-change-role': (el) => changeRole(Number(el.dataset.row), el.value, el.dataset.pis),
   'admin-edit-owner': (el) => modalEditOwner(Number(el.dataset.row)),
   'admin-reset-password': (el) => resetOwnerPassword(Number(el.dataset.row)),
-  'admin-grant-access': (el) => grantOwnerAccess(Number(el.dataset.row)),
   'admin-toggle-corrent': (el) => toggleAlCorrent(Number(el.dataset.row)),
   'debt-reminder-preview': (el) => debtReminderPreview(el.dataset.pis),
   'debt-reminder-send': (el) => debtReminderSend(el.dataset.pis),
@@ -66,7 +65,7 @@ function renderAdmin_(res) {
       const rHtml = (!isSameAsOwner && (rName || r.telefon || r.correu))
         ? `<div>${rName ? `<strong>${escapeHtml(rName)}</strong>` : ''}${r.telefon ? `<div><a href="tel:${escapeHtml(rTel)}">${escapeHtml(r.telefon)}</a></div>` : ''}${r.correu ? `<div class="cell-wrap" style="font-size:12px;color:var(--muted);">${escapeHtml(r.correu)}</div>` : ''}</div>`
         : '—';
-      return `<tr><td data-label="${escapeHtml(t('colFlat'))}"><strong>${escapeHtml(o.pis)}</strong></td><td data-label="${escapeHtml(t('name'))}">${escapeHtml(o.nom)} ${escapeHtml(o.cognoms)}</td><td data-label="${escapeHtml(t('email'))}" class="cell-wrap">${escapeHtml(o.correu)}</td><td data-label="${escapeHtml(t('phone'))}">${o.telefon ? `<a href="tel:${escapeHtml(o.telefon.replace(/\s+/g, ''))}">${escapeHtml(o.telefon)}</a>` : '—'}</td><td data-label="${escapeHtml(t('residentCol'))}">${rHtml}</td><td data-label="${escapeHtml(t('colRole'))}"><select aria-label="Rol ${escapeHtml(o.pis)}" data-change-action="admin-change-role" data-row="${Number(o.rowNumber)}" data-pis="${escapeHtml(o.pis)}" style="margin:0;padding:4px;min-height:32px;"><option value="Veí" ${o.rol === 'Veí' ? 'selected' : ''}>${escapeHtml(tVal('Veí'))}</option><option value="President" ${o.rol === 'President' ? 'selected' : ''}>${escapeHtml(tVal('President'))}</option><option value="Secretari" ${o.rol === 'Secretari' ? 'selected' : ''}>${escapeHtml(tVal('Secretari'))}</option></select></td><td data-label="${escapeHtml(t('passwordCol'))}">${o.hasPassword ? icon('check-circle') : '—'}</td><td data-label="${escapeHtml(t('alCorrentCol'))}"><button type="button" class="btn btn-sm ${o.alCorrent === false ? 'btn-danger' : ''}" data-action="admin-toggle-corrent" data-row="${Number(o.rowNumber)}" title="${escapeHtml(t('alCorrentNo'))}">${escapeHtml(o.alCorrent === false ? tVal('No') : tVal('Sí'))}</button></td><td data-label="${escapeHtml(t('activeUserLabel'))}"><span class="badge ${isAct ? 'badge-ok' : 'badge-danger'}">${escapeHtml(tVal(isAct ? 'Sí' : 'No'))}</span></td><td data-label=""><div class="row-actions"><button type="button" class="btn btn-sm btn-icon" data-action="admin-edit-owner" data-row="${Number(o.rowNumber)}" aria-label="${escapeHtml(t('editOwnerTitle'))}">${icon('edit')}</button>${o.correu ? `<button type="button" class="btn btn-sm" data-action="admin-grant-access" data-row="${Number(o.rowNumber)}">${icon('check-circle')} ${t('grantAccessBtn')}</button>` : ''}<button type="button" class="btn btn-sm" data-action="admin-reset-password" data-row="${Number(o.rowNumber)}">${icon('lock')} ${t('resetPasswordBtn')}</button></div></td></tr>`;
+      return `<tr><td data-label="${escapeHtml(t('colFlat'))}"><strong>${escapeHtml(o.pis)}</strong></td><td data-label="${escapeHtml(t('name'))}">${escapeHtml(o.nom)} ${escapeHtml(o.cognoms)}</td><td data-label="${escapeHtml(t('email'))}" class="cell-wrap">${escapeHtml(o.correu)}</td><td data-label="${escapeHtml(t('phone'))}">${o.telefon ? `<a href="tel:${escapeHtml(o.telefon.replace(/\s+/g, ''))}">${escapeHtml(o.telefon)}</a>` : '—'}</td><td data-label="${escapeHtml(t('residentCol'))}">${rHtml}</td><td data-label="${escapeHtml(t('colRole'))}"><select aria-label="Rol ${escapeHtml(o.pis)}" data-change-action="admin-change-role" data-row="${Number(o.rowNumber)}" data-pis="${escapeHtml(o.pis)}" style="margin:0;padding:4px;min-height:32px;"><option value="Veí" ${o.rol === 'Veí' ? 'selected' : ''}>${escapeHtml(tVal('Veí'))}</option><option value="President" ${o.rol === 'President' ? 'selected' : ''}>${escapeHtml(tVal('President'))}</option><option value="Secretari" ${o.rol === 'Secretari' ? 'selected' : ''}>${escapeHtml(tVal('Secretari'))}</option></select></td><td data-label="${escapeHtml(t('passwordCol'))}">${o.hasPassword ? icon('check-circle') : '—'}</td><td data-label="${escapeHtml(t('alCorrentCol'))}"><button type="button" class="btn btn-sm ${o.alCorrent === false ? 'btn-danger' : ''}" data-action="admin-toggle-corrent" data-row="${Number(o.rowNumber)}" title="${escapeHtml(t('alCorrentNo'))}">${escapeHtml(o.alCorrent === false ? tVal('No') : tVal('Sí'))}</button></td><td data-label="${escapeHtml(t('activeUserLabel'))}"><span class="badge ${isAct ? 'badge-ok' : 'badge-danger'}">${escapeHtml(tVal(isAct ? 'Sí' : 'No'))}</span></td><td data-label=""><div class="row-actions"><button type="button" class="btn btn-sm btn-icon" data-action="admin-edit-owner" data-row="${Number(o.rowNumber)}" aria-label="${escapeHtml(t('editOwnerTitle'))}">${icon('edit')}</button><button type="button" class="btn btn-sm" data-action="admin-reset-password" data-row="${Number(o.rowNumber)}">${icon('lock')} ${t('resetPasswordBtn')}</button></div></td></tr>`;
     }).join('')}
     </tbody></table></div></div>`;
 }
@@ -235,18 +234,6 @@ async function toggleAlCorrent(rowNumber) {
     o.alCorrent = next;
     showToast(t('savedOk'), 'ok');
     renderAdmin_(window.STATE.cache.admin);
-  } catch (err) {
-    showToast(tErr(err.message), 'error');
-  }
-}
-
-async function grantOwnerAccess(rowNumber) {
-  const owners = (window.STATE.cache.admin && window.STATE.cache.admin.owners) || [];
-  const o = owners.find(x => x.rowNumber === rowNumber);
-  if (!o) return;
-  try {
-    const res = await callApi('adminGrantAccess', window.STATE.token, { pis: o.pis });
-    showToast(t((res.created || []).length ? 'accessGranted' : 'accessAlreadyGranted'), 'ok');
   } catch (err) {
     showToast(tErr(err.message), 'error');
   }

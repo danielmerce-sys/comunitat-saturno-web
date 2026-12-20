@@ -2059,6 +2059,11 @@ const SUPABASE_ACTIONS = {
     const prof = await getCurrentSessionProfile();
     if (!prof.isBoard) throw new Error('FORBIDDEN');
     const sb = getSupabase();
+    if (!window._accessSynced) {
+      // Una vegada per sessió: crea els comptes d'accés que falten (no envia correus).
+      window._accessSynced = true;
+      callSyncDriveEdge_({ action: 'sync_access' }).catch(() => {});
+    }
     const [data, residents, debtsRes] = await Promise.all([
       sb.from('propietaris').select('*').order('id').then(r => must(r, 'propietaris')),
       sb.from('residents').select('*').order('id').then(r => must(r, 'residents')),
@@ -2095,6 +2100,10 @@ const SUPABASE_ACTIONS = {
     };
   },
 
+  async syncAccess() {
+    return callSyncDriveEdge_({ action: 'sync_access' });
+  },
+
   async adminGrantAccess(_token, payload) {
     return callSyncDriveEdge_({ action: 'grant_access', pis: payload.pis });
   },
@@ -2129,6 +2138,10 @@ const SUPABASE_ACTIONS = {
     if (Object.keys(update).length > 0) {
       const { error } = await sb.from('propietaris').update(update).eq('pis', payload.pis);
       if (error) throw new Error(error.message);
+      if (update.emails !== undefined || update.actiu !== undefined) {
+        // Compte d'accés automàtic (no envia cap correu). Si falla, no bloqueja el desat.
+        try { await callSyncDriveEdge_({ action: 'sync_access' }); } catch (_) { /* ignorat */ }
+      }
     }
 
     if (payload.resident && payload.pis) {
