@@ -550,7 +550,8 @@ th {
 }
 .profile-dd-header { padding: 10px 16px 8px; border-bottom: 1px solid var(--border); }
 .profile-dd-name { font-size: 14px; font-weight: 600; color: var(--text); }
-.profile-dd-email { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+.profile-dd-name { overflow-wrap: anywhere; }
+.profile-dd-email { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; margin-top: 2px; }
 .profile-dd-section { padding: 8px 16px; display: flex; flex-direction: column; gap: 10px; }
 .profile-dd-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .profile-dd-label { font-size: 13px; color: var(--text); }
@@ -694,6 +695,14 @@ th {
   box-shadow: 0 7px 0 0 var(--bg), 0 11px 0 0 var(--primary), var(--shadow-1);
 }
 table.kv-table { min-width: 0; }
+/* Accions de fila i cel·les amb textos llargs (correus) */
+.row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.row-actions .btn { white-space: nowrap; }
+.cell-wrap { overflow-wrap: anywhere; }
+table.admin-table { min-width: 0; }
+table.admin-table td, table.admin-table th { padding: 10px 8px; }
+table.admin-table .cell-wrap { min-width: 140px; }
+table.admin-table select { min-width: 104px; }
 input[type="file"] { max-width: 100%; }
 #user-badge { max-width: 100%; }
 
@@ -763,6 +772,37 @@ input[type="file"] { max-width: 100%; }
     flex-shrink: 0;
   }
   .table-wrap table.mobile-cards td[data-label=""]::before { display: none; }
+  .table-wrap table.mobile-cards td > * { min-width: 0; }
+  .table-wrap table.mobile-cards td.cell-wrap { overflow-wrap: anywhere; }
+  .table-wrap table.mobile-cards .row-actions { width: 100%; }
+  table.admin-table .cell-wrap { min-width: 0; }
+  /* Menú de perfil: a tota l'amplada sota la barra, sense sortir de pantalla */
+  .profile-menu-wrap { position: static; }
+  .profile-dropdown { left: 12px; right: 12px; width: auto; max-width: none; top: calc(100% + 4px); }
+}
+
+/* La taula d'administració té 9 columnes: per sota de ~1100px passa a targetes
+   (com en mòbil) en lloc de fer scroll horitzontal. */
+@media (min-width: 601px) and (max-width: 1100px) {
+  .table-wrap table.admin-table thead { display: none; }
+  .table-wrap table.admin-table tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+  .table-wrap table.admin-table tr {
+    display: block; background: var(--surface-low); border: 1px solid var(--border);
+    border-radius: 12px; padding: 10px 12px;
+  }
+  .table-wrap table.admin-table td {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 6px 0; border-bottom: 1px solid var(--border); text-align: right;
+  }
+  .table-wrap table.admin-table td:last-child { border-bottom: none; }
+  .table-wrap table.admin-table td::before {
+    content: attr(data-label); font-weight: 600; font-size: 12px; color: var(--muted);
+    text-align: left; flex-shrink: 0;
+  }
+  .table-wrap table.admin-table td[data-label=""]::before { display: none; }
+  .table-wrap table.admin-table td > * { min-width: 0; }
+  .table-wrap table.admin-table .cell-wrap { min-width: 0; }
+  .table-wrap table.admin-table .row-actions { width: 100%; }
 }
 
 /* Fitxa de perfil (El meu pis) */
