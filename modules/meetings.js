@@ -1243,11 +1243,17 @@ function modalSendConvocatoria(idReunio, isResend) {
   const m = (mt.reunions || []).find(r => r.idReunio === idReunio);
   if (!m) return;
   const nextVer = Number(m.convocatoriaVersio || 0) + 1;
+  const daysLeft = Math.ceil((new Date(`${m.data}T00:00:00`).getTime() - new Date().setHours(0, 0, 0, 0)) / 86400000);
+  const dateNote = Number.isFinite(daysLeft) && daysLeft < 8
+    ? `<p style="background:#fef3c7;border:1px solid #f59e0b;padding:8px 10px;border-radius:6px;font-size:13px;">${escapeHtml(t('convDaysWarn').replace('{n}', String(Math.max(daysLeft, 0))))}</p>`
+    : '';
   openModal(isResend ? `${t('modifyResendConvBtn')} (v${nextVer})` : t('sendConvBtn'), `
     <form data-action="submit-send-convocatoria" data-reunio="${escapeHtml(idReunio)}">
       <p style="margin-top:0;font-size:13px;color:var(--muted);">
         ${escapeHtml(formatShortDate_(m.data))} · ${escapeHtml(tVal(m.tipus))} · ${escapeHtml(pointsLabel_((m.punts || []).length))}
       </p>
+      ${dateNote}
+      <p style="font-size:13px;color:var(--muted);">${escapeHtml(t('convTaulerNote'))}</p>
       ${isResend ? `
         <label for="m-conv-reason">${escapeHtml(t('changeReasonLabel'))}</label>
         <textarea id="m-conv-reason" rows="2" placeholder="Ex: Canvi d'hora o nou punt afegit..."></textarea>
