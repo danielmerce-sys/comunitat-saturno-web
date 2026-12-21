@@ -1091,3 +1091,41 @@ function initDragReorder_(opts) {
 }
 
 
+
+
+// Accessibilitat de taules (WCAG 1.3.1): capçaleres amb scope="col" i un títol només per a lectors de pantalla
+// (el del primer encapçalament de la targeta). Es fa en un sol lloc perquè totes les pantalles creen taules per codi.
+function enhanceTables_(root) {
+  (root || document).querySelectorAll('table').forEach(tb => {
+    tb.querySelectorAll('thead th:not([scope])').forEach(th => th.setAttribute('scope', 'col'));
+    if (tb.querySelector('caption')) return;
+    const card = tb.closest('.card') || tb.parentElement;
+    const heading = card && card.querySelector('h2, h3, h4');
+    const pageHeading = document.querySelector('#main-content h1, #main-content h2');
+    const label = ((heading && heading.textContent) || (pageHeading && pageHeading.textContent) || '').trim();
+    if (!label) return;
+    const cap = document.createElement('caption');
+    cap.className = 'sr-only';
+    cap.textContent = label;
+    tb.insertBefore(cap, tb.firstChild);
+  });
+}
+
+(function startTableEnhancer_() {
+  let queued = false;
+  const run = () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => { queued = false; enhanceTables_(document); });
+  };
+  const start = () => {
+    const ob = new MutationObserver(run);
+    ['main-content', 'modal-body'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) ob.observe(el, { childList: true, subtree: true });
+    });
+    run();
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
