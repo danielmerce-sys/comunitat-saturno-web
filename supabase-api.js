@@ -1202,7 +1202,7 @@ const SUPABASE_ACTIONS = {
       sb.from('reformes_incidencies').select('id,any_num,titol').order('data_actualitzacio', { ascending: false }).then(r => must(r, 'reformes_incidencies')),
       sb.from(movsTable_(prof)).select('id_hash,data,concepte,import').order('data', { ascending: false }).limit(40).then(r => must(r, 'moviments_banc')),
       prof.isBoard
-        ? sb.from('propietaris').select('pis,nom,cognoms,actiu,al_corrent').eq('actiu', true).order('pis').then(r => must(r, 'propietaris'))
+        ? sb.from('propietaris').select('pis,nom,cognoms,actiu,al_corrent,quota_participacio').eq('actiu', true).order('pis').then(r => must(r, 'propietaris'))
         : sb.rpc('get_directori_veins').then(r => must(r, 'directori_veins')),
       fetchDriveDocs()
     ]);
@@ -1279,7 +1279,8 @@ const SUPABASE_ACTIONS = {
       owners: (owners || []).map(o => ({
         pis: o.pis,
         nom: [o.nom, o.cognoms].filter(Boolean).join(' ').trim(),
-        alCorrent: o.al_corrent !== false
+        alCorrent: o.al_corrent !== false,
+        quota: o.quota_participacio != null ? Number(o.quota_participacio) : 10
       })),
       works: (works || []).map(w => ({ id: w.id, any: w.any_num, titol: w.titol })),
       recentMovements: (recentMovs || []).map(m => ({ idHash: m.id_hash, data: m.data, concepte: m.concepte, import: Number(m.import) })),
@@ -1626,6 +1627,9 @@ const SUPABASE_ACTIONS = {
     const assistentsStr = payload.assistents || m.assistents || '—';
     const observacionsStr = payload.observacions !== undefined ? payload.observacions : (m.observacions || '');
     const assistentsDetall = Array.isArray(payload.assistentsDetall) ? payload.assistentsDetall : (m.assistentsDetall || []);
+    const quotaByPis_ = {};
+    (data.owners || []).forEach(o => { quotaByPis_[o.pis] = o.quota; });
+    const formatQuota_ = (n) => String(Math.round(n * 100) / 100).replace('.', ',');
 
     const approvedPts = (m.punts || []).filter(p => p.decisio === 'Aprovat');
     const rejectedPts = (m.punts || []).filter(p => p.decisio === 'No aprovat');
@@ -1656,7 +1660,7 @@ const SUPABASE_ACTIONS = {
         <h1 style="margin:0 0 12px;">ACTA DE REUNIÓ ${escapeHtml((m.tipus || 'ORDINÀRIA').toUpperCase())}${isFinal ? '' : ' (ESBORRANY)'}</h1>
         <p><strong>Data:</strong> ${escapeHtml(m.data)} · <strong>Hora:</strong> ${escapeHtml(m.hora || '19:00h')} · <strong>Lloc:</strong> ${escapeHtml(m.lloc || 'Comunitat Saturno')}</p>
         <p><strong>Assistents:</strong> ${escapeHtml(assistentsStr)}</p>
-        ${assistentsDetall.length ? `<p style="font-size:13px;color:#475569;">Quota de participació representada: ${assistentsDetall.length * 10}% (cada pis té un 10%).</p>` : ''}
+        ${assistentsDetall.length ? `<p style="font-size:13px;color:#475569;">Quota de participació representada: ${formatQuota_(assistentsDetall.reduce((acc, a) => acc + (quotaByPis_[a.pis] != null ? quotaByPis_[a.pis] : 10), 0))}%.</p>` : ''}
         ${assistentsDetall.some(a => a.senseVot) ? `<p><strong>Sense dret de vot (deutes pendents, art. 553-24 Codi civil de Catalunya):</strong> ${escapeHtml(assistentsDetall.filter(a => a.senseVot).map(a => a.pis).join(', '))}</p>` : ''}
         ${observacionsStr ? `<p><strong>Observacions:</strong> ${escapeHtml(observacionsStr)}</p>` : ''}
         <hr style="border:none;border-top:1px solid #cbd5e1;margin:16px 0;">
@@ -2160,6 +2164,7 @@ const SUPABASE_ACTIONS = {
         idioma: o.idioma,
         hasPassword: Boolean(o.has_password),
         alCorrent: o.al_corrent !== false,
+        quota: o.quota_participacio != null ? Number(o.quota_participacio) : 10,
         actiu: Boolean(o.actiu),
         resident: resByPis[o.pis] || null
       }))
@@ -2195,6 +2200,11 @@ const SUPABASE_ACTIONS = {
     if (payload.actiu !== undefined) update.actiu = normalizeBooleanActiu_(payload.actiu);
     if (payload.resetPassword !== undefined) update.has_password = Boolean(payload.resetPassword);
     if (payload.alCorrent !== undefined) update.al_corrent = Boolean(payload.alCorrent);
+    if (payload.quota !== undefined) {
+      const q = Number(payload.quota);
+      if (!Number.isFinite(q) || q <= 0 || q > 100) throw new Error('Quota de participació no vàlida (0-100).');
+      update.quota_participacio = Math.round(q * 10000) / 10000;
+    }
     if (payload.correu !== undefined) {
       const clean = String(payload.correu || '').trim().toLowerCase();
       update.correu = clean;
