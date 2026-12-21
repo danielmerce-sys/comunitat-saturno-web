@@ -130,7 +130,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   max-width: 420px;
   box-shadow: var(--shadow-2);
 }
-.login-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; gap: 10px; }
+.login-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; margin-bottom: 18px; gap: 10px; }
 .brand-pill {
   display: inline-flex;
   align-items: center;

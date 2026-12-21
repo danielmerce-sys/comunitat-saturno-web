@@ -514,11 +514,56 @@ function switchLoginLang(lang) {
   document.getElementById('lbl-login-title').textContent = t('loginTitle');
   document.getElementById('lbl-login-sub').textContent = t('loginSub');
   document.getElementById('lbl-email').textContent = t('email');
-  document.getElementById('lbl-pin').textContent = window._otpRequested ? t('otpCodeLabel') : t('pin');
-  document.getElementById('btn-login').textContent = t('loginBtn');
-  document.getElementById('btn-send-code').textContent = window._otpRequested ? t('resendCodeBtn') : t('sendCodeBtn');
-  const hint = document.getElementById('lbl-login-hint');
-  if (hint) hint.textContent = t('loginHint');
+  renderLoginMode_();
+}
+
+// Login en dos opcions clares: per defecte, codi per correu (email -> codi -> entrar);
+// l'altra, «Ja tinc contrasenya» (email + contrasenya). window._loginMode = 'code' | 'password'.
+function renderLoginMode_() {
+  const mode = window._loginMode === 'password' ? 'password' : 'code';
+  const sent = Boolean(window._otpRequested) && mode === 'code';
+  const showPin = mode === 'password' || sent;
+  const byId = (id) => document.getElementById(id);
+  const group = byId('login-pin-group');
+  const pinInp = byId('login-pin');
+  const btnLogin = byId('btn-login');
+  const btnSend = byId('btn-send-code');
+  const btnMode = byId('btn-login-mode');
+  if (!group || !pinInp) return;
+  group.classList.toggle('hidden', !showPin);
+  pinInp.required = showPin;
+  pinInp.setAttribute('autocomplete', mode === 'password' ? 'current-password' : 'one-time-code');
+  pinInp.setAttribute('inputmode', mode === 'password' ? 'text' : 'numeric');
+  pinInp.placeholder = mode === 'password' ? '••••••••••' : '123456';
+  byId('lbl-pin').textContent = t(mode === 'password' ? 'passwordLabel' : 'otpCodeLabel');
+  // Botó principal: «Enviar codi» abans d'enviar-lo; «Entrar» quan hi ha camp de codi o contrasenya.
+  btnLogin.classList.toggle('hidden', !showPin);
+  btnSend.classList.toggle('hidden', mode === 'password');
+  btnSend.classList.toggle('btn-primary', !sent);
+  btnSend.textContent = t(sent ? 'resendCodeBtn' : 'loginGetCodeBtn');
+  btnLogin.textContent = t('loginBtn');
+  btnMode.textContent = t(mode === 'password' ? 'loginUseCodeBtn' : 'loginHavePasswordBtn');
+  const hint = byId('lbl-login-hint');
+  if (hint) hint.textContent = t(mode === 'password' ? 'loginHintPassword' : (sent ? 'loginHintCodeSent' : 'loginHintCode'));
+}
+
+function toggleLoginMode() {
+  window._loginMode = window._loginMode === 'password' ? 'code' : 'password';
+  window._otpRequested = false;
+  const pinInp = document.getElementById('login-pin');
+  if (pinInp) pinInp.value = '';
+  const msg = document.getElementById('login-msg');
+  if (msg) { msg.textContent = ''; msg.style.fontWeight = ''; }
+  renderLoginMode_();
+  const target = window._loginMode === 'password' ? pinInp : document.getElementById('login-email');
+  if (target) target.focus();
+}
+
+// Intro / botó «Entrar»: segons el pas, demana el codi o entra.
+function doLoginSubmit() {
+  const mode = window._loginMode === 'password' ? 'password' : 'code';
+  if (mode === 'code' && !window._otpRequested) return doRequestCode();
+  return doLogin();
 }
 
 function setLoginBusy(busy) {
@@ -547,20 +592,13 @@ async function doRequestCode() {
   try {
     await callApi('requestPinCode', email, window.STATE.lang);
     window._otpRequested = true;
+    window._loginMode = 'code';
+    renderLoginMode_();
     msg.style.color = 'var(--success)';
     msg.textContent = t('codeSent') + ' ' + t('spamWarn');
     msg.style.fontWeight = '600';
-    const lbl = document.getElementById('lbl-pin');
-    if (lbl) lbl.textContent = t('otpCodeLabel');
-    const btnSend = document.getElementById('btn-send-code');
-    if (btnSend) btnSend.textContent = t('resendCodeBtn');
     const pinInp = document.getElementById('login-pin');
-    if (pinInp) {
-      pinInp.setAttribute('autocomplete', 'one-time-code');
-      pinInp.setAttribute('inputmode', 'numeric');
-      pinInp.placeholder = '123456';
-      pinInp.focus();
-    }
+    if (pinInp) pinInp.focus();
   } catch (err) {
     msg.style.color = 'var(--danger)';
     msg.textContent = tErr(err.message);
@@ -612,18 +650,10 @@ function doLogout(reasonMsg) {
   closeModal();
   document.getElementById('app-view').classList.add('hidden');
   document.getElementById('login-view').classList.remove('hidden');
-  const lbl = document.getElementById('lbl-pin');
-  if (lbl) lbl.textContent = t('pin');
+  window._loginMode = 'code';
   const pinInp = document.getElementById('login-pin');
-  if (pinInp) {
-    pinInp.value = '';
-    pinInp.required = true;
-    pinInp.setAttribute('autocomplete', 'current-password');
-    pinInp.setAttribute('inputmode', 'text');
-    pinInp.placeholder = '••••••••••';
-  }
-  const btnSend = document.getElementById('btn-send-code');
-  if (btnSend) btnSend.textContent = t('sendCodeBtn');
+  if (pinInp) pinInp.value = '';
+  renderLoginMode_();
   const msg = document.getElementById('login-msg');
   if (msg) {
     msg.style.color = reasonMsg ? 'var(--warning)' : 'var(--muted)';
@@ -1126,6 +1156,12 @@ function enhanceTables_(root) {
     });
     run();
   };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
+
+(function initLoginMode_() {
+  const start = () => { window._loginMode = 'code'; renderLoginMode_(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();
 })();
