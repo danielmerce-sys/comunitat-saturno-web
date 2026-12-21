@@ -1156,7 +1156,27 @@ async function submitReviewMovement(idHash) {
   }
 }
 
-function uploadBankCsv(btn) {
+// El lector d'Excel (SheetJS, ~440 KB) només es baixa quan algú importa un .xls/.xlsx.
+// Mateix fitxer i mateixa signatura SRI que abans, carregat sota demanda (CSP: script-src 'self').
+const XLSX_SRC_ = 'vendor/sheetjs-0.18.5/xlsx.core.min.js';
+const XLSX_SRI_ = 'sha384-+Vs0lbfRt7mOFk7nllUwVGaNHhoqQ8RjqUF8Dl2CrJxmL5CfKbQPdTymQkQym+bK';
+let xlsxPromise_ = null;
+function loadXlsx_() {
+  if (typeof XLSX !== 'undefined') return Promise.resolve();
+  if (!xlsxPromise_) {
+    xlsxPromise_ = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = XLSX_SRC_;
+      s.integrity = XLSX_SRI_;
+      s.onload = () => resolve();
+      s.onerror = () => { xlsxPromise_ = null; reject(new Error('XLSX_LOAD_FAILED')); };
+      document.head.appendChild(s);
+    });
+  }
+  return xlsxPromise_;
+}
+
+async function uploadBankCsv(btn) {
   const input = document.getElementById('csv-file-input');
   if (!input.files || !input.files[0]) return showToast(t('selectCsvFirst'), 'error');
   const file = input.files[0];
@@ -1164,11 +1184,14 @@ function uploadBankCsv(btn) {
     return showToast('El fitxer supera el límit de 5 MB.', 'error');
   }
   const isExcel = /\.xlsx?$/i.test(file.name);
-  if (isExcel && typeof XLSX === 'undefined') {
-    return showToast('No s\'ha pogut carregar el lector d\'Excel. Recarrega la pàgina.', 'error');
-  }
   if (btn) btn.disabled = true;
   showToast(t('loading'));
+  if (isExcel) {
+    try { await loadXlsx_(); } catch (_) {
+      if (btn) btn.disabled = false;
+      return showToast('No s\'ha pogut carregar el lector d\'Excel. Recarrega la pàgina.', 'error');
+    }
+  }
   const reader = new FileReader();
   reader.onerror = function() {
     if (btn) btn.disabled = false;
