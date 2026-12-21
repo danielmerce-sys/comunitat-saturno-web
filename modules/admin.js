@@ -45,7 +45,7 @@ function renderAdmin_(res) {
   const sheetBtn = res.sheetUrl ? `<a class="btn btn-primary" href="${escapeHtml(safeUrl_(res.sheetUrl))}" target="_blank" rel="noopener">${icon('external-link')} ${t('openMasterSheet')}</a>` : '';
   document.getElementById('main-content').innerHTML = `
     ${toolbarHtml_(t('navAdmin'))}
-    <div class="card" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">${sheetBtn}<a class="btn" href="${escapeHtml(safeUrl_(res.driveUrl))}" target="_blank" rel="noopener">${icon('folder')} ${t('openDriveFolder')}</a><button type="button" class="btn btn-primary" id="btn-sync-drive" onclick="syncDriveNow()">${icon('refresh')} ${t('syncDriveNow')}</button><div id="drive-sync-status" class="hidden" style="width:100%;margin-top:4px;"><div style="font-size:13px;color:var(--muted);margin-bottom:6px;" id="drive-sync-status-text"></div><div class="sync-progress-track" style="overflow:hidden;position:relative;"><div class="sync-progress-fill" style="width:35%;animation:cs-slide 1.2s ease-in-out infinite;"></div></div></div></div>
+    <div class="card" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">${sheetBtn}<a class="btn" href="${escapeHtml(safeUrl_(res.driveUrl))}" target="_blank" rel="noopener">${icon('folder')} ${t('openDriveFolder')}</a><button type="button" class="btn btn-primary" id="btn-sync-drive" data-call="syncDriveNow">${icon('refresh')} ${t('syncDriveNow')}</button><div id="drive-sync-status" class="hidden" style="width:100%;margin-top:4px;"><div style="font-size:13px;color:var(--muted);margin-bottom:6px;" id="drive-sync-status-text"></div><div class="sync-progress-track" style="overflow:hidden;position:relative;"><div class="sync-progress-fill" style="width:35%;animation:cs-slide 1.2s ease-in-out infinite;"></div></div></div></div>
     ${debtsCardHtml_(res)}
     <div class="card"><h3 style="margin-top:0;">${t('ownersDirectory')}</h3><div class="table-wrap"><table class="mobile-cards admin-table"><thead><tr><th>${t('colFlat')}</th><th>${t('name')}</th><th>${t('email')}</th><th>${t('phone')}</th><th>${escapeHtml(t('residentCol'))}</th><th>${t('colRole')}</th><th>${escapeHtml(t('passwordCol'))}</th><th>${escapeHtml(t('alCorrentCol'))}</th><th>${t('activeUserLabel')}</th><th>${t('colActions')}</th></tr></thead><tbody>
     ${res.owners.map(o => {
@@ -109,7 +109,7 @@ function modalEditOwner(rowNumber) {
         </div>
       </div>
       <div style="display:flex;gap:8px;justify-content:flex-end;">
-        <button type="button" class="btn" onclick="closeModal()">${t('cancel')}</button>
+        <button type="button" class="btn" data-call="closeModal">${t('cancel')}</button>
         <button type="submit" class="btn btn-primary">${t('save')}</button>
       </div>
     </form>`);
@@ -205,7 +205,7 @@ async function debtReminderPreview(pis) {
       <p style="font-size:13px;"><strong>${escapeHtml(t('reminderSubject'))}:</strong> ${escapeHtml(res.subject || '')}</p>
       <iframe sandbox="" srcdoc="${escapeHtml(res.html || '')}" style="width:100%;height:280px;border:1px solid var(--border);border-radius:8px;background:#fff;"></iframe>
       <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;">
-        <button type="button" class="btn" onclick="closeModal()">${escapeHtml(t('cancel'))}</button>
+        <button type="button" class="btn" data-call="closeModal">${escapeHtml(t('cancel'))}</button>
         <button type="button" class="btn btn-primary" data-action="debt-reminder-send" data-pis="${escapeHtml(pis)}">${escapeHtml(t('reminderSendBtn'))}</button>
       </div>`, true);
   } catch (err) {

@@ -337,7 +337,7 @@ function openConfirmModal(message, onConfirm, isDanger = true) {
   openModal(t('confirmAction'), `
     <p style="margin-top:0;font-size:14px;color:var(--text);">${escapeHtml(message)}</p>
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px;">
-      <button type="button" class="btn" onclick="closeModal()">${escapeHtml(t('cancel'))}</button>
+      <button type="button" class="btn" data-call="closeModal">${escapeHtml(t('cancel'))}</button>
       <button type="button" id="m-confirm-yes" class="btn ${isDanger ? 'btn-danger' : 'btn-primary'}">${escapeHtml(isDanger ? t('deleteBtn') : t('confirmAction'))}</button>
     </div>`);
   const yesBtn = document.getElementById('m-confirm-yes');
@@ -359,10 +359,12 @@ function openGeneratedDocModal(title, url, docName) {
     <p style="margin-top:0;color:var(--muted);">${escapeHtml(t('docReadyDesc'))}</p>
     ${docName ? `<p style="font-weight:600;margin-bottom:16px;">${escapeHtml(docName)}</p>` : ''}
     <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
-      <button type="button" class="btn" onclick="closeModal()">${escapeHtml(t('cancel'))}</button>
-      <a class="btn btn-primary" href="${escapeHtml(safeUrl_(url))}" target="_blank" rel="noopener" onclick="setTimeout(closeModal, 150)">${icon('external-link')} ${escapeHtml(t('openDocBtn'))}</a>
+      <button type="button" class="btn" data-call="closeModal">${escapeHtml(t('cancel'))}</button>
+      <a class="btn btn-primary" href="${escapeHtml(safeUrl_(url))}" target="_blank" rel="noopener" data-call="closeModalSoon">${icon('external-link')} ${escapeHtml(t('openDocBtn'))}</a>
     </div>`);
 }
+
+function closeModalSoon() { setTimeout(closeModal, 150); }
 
 function closeModal() {
   if (window._mandatoryPasswordModal) return;
@@ -385,6 +387,146 @@ function registerActions(map) {
   Object.assign(window.APP_ACTIONS, map);
 }
 
+// Accions des de la pàgina SENSE codi dins del HTML (CSP sense 'unsafe-inline' a script-src).
+// Un element crida una funció amb data-call (clic), data-change-call (change), data-input-call (input)
+// o data-submit-call (formulari), i els arguments opcionals amb data-args (llista JSON de literals;
+// «$el» = l'element, «$value», «$checked», «$ds.nom» = data-nom, «$num.nom» = Number(data-nom)).
+// Només es poden cridar les funcions d'aquesta llista tancada. Si s'afegeix un data-call nou, cal afegir-lo aquí
+// (hi ha un test que ho comprova).
+const CALLABLE_ACTIONS_ = new Set([
+  'applyBatchQuotaAmount_',
+  'clearAllTreasuryFilters',
+  'clearTreasuryCatFilter_',
+  'closeMeetingRoom',
+  'closeModal',
+  'closeModalSoon',
+  'createConvFromSelectedTopics',
+  'deleteServiceSection',
+  'dismissPinBanner_',
+  'doLoginSubmit',
+  'doLogout',
+  'doRequestCode',
+  'filterNoticesList_',
+  'filterRulesReader_',
+  'generateMyCert',
+  'loadMoreTreasuryMovs',
+  'loadTreasury',
+  'markAllBatchDerramaPaid_',
+  'modalEditDerramaPayment_',
+  'modalEditDerrama_',
+  'modalEditProvider',
+  'modalEditQuota_',
+  'modalEditService',
+  'modalEditServiceIcon',
+  'modalEditTopic',
+  'modalEditWork',
+  'modalEntityDocs',
+  'modalNewMeeting',
+  'modalNewTopic',
+  'modalNewWork',
+  'moveServiceField',
+  'moveServiceSection',
+  'navigate',
+  'onBatchQuotaColChange_',
+  'onDocFilePicked_',
+  'onDocsSearchInput_',
+  'onDocsYearChange_',
+  'onReviewCatChange_',
+  'onReviewDerramaChange_',
+  'onTreasuryDerramaChange_',
+  'onTreasurySearchInput_',
+  'onTreasuryYearChange_',
+  'onWorksActaChange_',
+  'onWorksYearChange_',
+  'openChangePasswordModal',
+  'openPendingReviewMovs_',
+  'openTreasuryDerrames_',
+  'quickMarkDerramaPaid_',
+  'runDeleteEntityDoc',
+  'runDeleteTopic',
+  'runDeleteWork',
+  'saveMyFlat',
+  'saveMyResident',
+  'saveRoomDraft_',
+  'selectRulesFile_',
+  'setComplianceFilter',
+  'setFontSize',
+  'setTheme',
+  'setTreasuryFilter',
+  'setTreasuryTab_',
+  'setWorksFilter_',
+  'submitImportActaFromDrive',
+  'submitNewMeeting',
+  'submitNewTopic',
+  'submitPasswordModal',
+  'submitProviderEdit',
+  'submitRuleProposal_',
+  'switchAppLang',
+  'switchLoginLang',
+  'switchMeetingsTab',
+  'syncDriveNow',
+  'syncRoomEmailCheck_',
+  'toggleAllServices',
+  'toggleFontSize',
+  'toggleLoginMode',
+  'togglePinVisibility',
+  'toggleProfileMenu',
+  'toggleQuotasAllMonths_',
+  'toggleServiceDashboard',
+  'toggleTheme',
+  'toggleTreasuryCatFilter_',
+  'toggleWorksFilter_',
+  'updateQuorumCounter_',
+  'uploadBankCsv',
+  'validatePasswordPair'
+]);
+
+function resolveCallArg_(arg, el) {
+  if (typeof arg !== 'string' || arg[0] !== '$') return arg;
+  if (arg === '$el') return el;
+  if (arg === '$value') return el.value;
+  if (arg === '$checked') return el.checked;
+  if (arg.startsWith('$ds.')) return el.dataset[arg.slice(4)];
+  if (arg.startsWith('$num.')) return Number(el.dataset[arg.slice(5)]);
+  return arg;
+}
+
+function runCallAttr_(el, attr, e) {
+  const name = el.getAttribute(attr);
+  if (!CALLABLE_ACTIONS_.has(name) || typeof window[name] !== 'function') {
+    console.warn('Acció no permesa o inexistent:', name);
+    return;
+  }
+  let args = [];
+  const raw = el.getAttribute('data-args');
+  if (raw) {
+    try { args = JSON.parse(raw); } catch (_err) { console.warn('data-args invàlid a', name); return; }
+  }
+  if (el.hasAttribute('data-prevent')) e.preventDefault();
+  window[name](...args.map(a => resolveCallArg_(a, el)));
+}
+
+// Imita la propagació dels antics onclick/onchange inline: s'executen els elements de dins cap a fora.
+function dispatchCall_(e, attr) {
+  let el = e.target instanceof Element ? e.target.closest('[' + attr + ']') : null;
+  while (el) {
+    runCallAttr_(el, attr, e);
+    el = el.parentElement ? el.parentElement.closest('[' + attr + ']') : null;
+  }
+}
+
+document.addEventListener('click', (e) => dispatchCall_(e, 'data-call'));
+document.addEventListener('change', (e) => dispatchCall_(e, 'data-change-call'));
+document.addEventListener('input', (e) => dispatchCall_(e, 'data-input-call'));
+// Elements clicables amb teclat (role="button"): Intro o Espai fan el mateix que el clic.
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const el = e.target instanceof Element ? e.target.closest('[data-key-click]') : null;
+  if (!el || e.target !== el) return;
+  e.preventDefault();
+  el.click();
+});
+
 registerActions({
   'navigate': (el) => navigate(el.dataset.nav, el.dataset.force === 'true')
 });
@@ -401,6 +543,12 @@ document.addEventListener('click', (e) => {
 });
 
 document.addEventListener('submit', (e) => {
+  const callForm = e.target instanceof Element ? e.target.closest('form[data-submit-call]') : null;
+  if (callForm) {
+    e.preventDefault();
+    runCallAttr_(callForm, 'data-submit-call', e);
+    return;
+  }
   const el = e.target.closest('form[data-action]');
   if (!el) return;
   const fn = window.APP_ACTIONS[el.dataset.action];
@@ -834,20 +982,20 @@ function openPasswordModal_(isMandatory) {
   const desc = isMandatory ? t('setPasswordDesc') : t('changePasswordDesc');
   openModal(title, `
     <p style="margin-top:0;color:var(--muted);font-size:14px;">${escapeHtml(desc)}</p>
-    <form onsubmit="event.preventDefault(); submitPasswordModal();">
+    <form data-submit-call="submitPasswordModal">
       <label for="m-pw-1">${escapeHtml(t('newPasswordLabel'))}</label>
       <div class="input-pass-wrap">
-        <input id="m-pw-1" type="password" minlength="10" autocomplete="new-password" oninput="validatePasswordPair('m-pw-1', 'm-pw-2', 'm-pw-hint')" required>
-        <button type="button" class="toggle-pass" onclick="togglePinVisibility('m-pw-1', this)" aria-label="${escapeHtml(t('showHidePin'))}" aria-pressed="false">${icon('eye')}</button>
+        <input id="m-pw-1" type="password" minlength="10" autocomplete="new-password" data-input-call="validatePasswordPair" data-args='["m-pw-1","m-pw-2","m-pw-hint"]' required>
+        <button type="button" class="toggle-pass" data-call="togglePinVisibility" data-args='["m-pw-1","$el"]' aria-label="${escapeHtml(t('showHidePin'))}" aria-pressed="false">${icon('eye')}</button>
       </div>
       <label for="m-pw-2">${escapeHtml(t('confirmPasswordLabel'))}</label>
       <div class="input-pass-wrap">
-        <input id="m-pw-2" type="password" minlength="10" autocomplete="new-password" oninput="validatePasswordPair('m-pw-1', 'm-pw-2', 'm-pw-hint')" required>
-        <button type="button" class="toggle-pass" onclick="togglePinVisibility('m-pw-2', this)" aria-label="${escapeHtml(t('showHidePin'))}" aria-pressed="false">${icon('eye')}</button>
+        <input id="m-pw-2" type="password" minlength="10" autocomplete="new-password" data-input-call="validatePasswordPair" data-args='["m-pw-1","m-pw-2","m-pw-hint"]' required>
+        <button type="button" class="toggle-pass" data-call="togglePinVisibility" data-args='["m-pw-2","$el"]' aria-label="${escapeHtml(t('showHidePin'))}" aria-pressed="false">${icon('eye')}</button>
       </div>
       <div id="m-pw-hint" class="field-hint" role="status" aria-live="polite"></div>
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
-        ${isMandatory ? '' : `<button type="button" class="btn" onclick="closeModal()">${escapeHtml(t('cancel'))}</button>`}
+        ${isMandatory ? '' : `<button type="button" class="btn" data-call="closeModal">${escapeHtml(t('cancel'))}</button>`}
         <button type="submit" class="btn btn-primary">${escapeHtml(t('save'))}</button>
       </div>
     </form>`);

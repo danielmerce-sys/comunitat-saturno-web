@@ -54,7 +54,7 @@ function renderMyFlat_(res) {
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
           <h3 style="margin:0;">${escapeHtml(t('myDerramesTitle'))}</h3>
-          <button type="button" class="btn btn-sm" onclick="window._trTab='DERRAMES'; navigate('treasury');">${escapeHtml(t('tabDerrames'))}</button>
+          <button type="button" class="btn btn-sm" data-call="openTreasuryDerrames_">${escapeHtml(t('tabDerrames'))}</button>
         </div>
         <div style="display:grid;gap:10px;">
           ${myDerrames.map(({ derrama, pay }) => {
@@ -86,7 +86,7 @@ function renderMyFlat_(res) {
           <span class="badge">${escapeHtml(tVal(o.rol || 'Veí'))}</span>
         </div>
       </div>
-      <form id="myflat-form" onsubmit="event.preventDefault(); saveMyFlat(this);">
+      <form id="myflat-form" data-submit-call="saveMyFlat" data-args='["$el"]'>
         <div class="fitxa-grid">
           <div><label for="pf-nom">${t('name')}</label><input id="pf-nom" value="${escapeHtml(o.nom)}" required></div>
           <div><label for="pf-cognoms">${t('surname')}</label><input id="pf-cognoms" value="${escapeHtml(o.cognoms)}"></div>
@@ -95,7 +95,7 @@ function renderMyFlat_(res) {
         </div>
         <div class="fitxa-actions">
           <button type="submit" id="btn-save-myflat" class="btn btn-primary">${t('save')}</button>
-          <button type="button" class="btn" onclick="generateMyCert(this)">${icon('file')} ${t('downloadCert')}</button>
+          <button type="button" class="btn" data-call="generateMyCert" data-args='["$el"]'>${icon('file')} ${t('downloadCert')}</button>
         </div>
       </form>
     </div>
@@ -109,7 +109,7 @@ function renderMyFlat_(res) {
           </div>
         </div>
       </div>
-      <form id="resident-form" onsubmit="event.preventDefault(); saveMyResident(this);">
+      <form id="resident-form" data-submit-call="saveMyResident" data-args='["$el"]'>
         <div class="fitxa-grid">
           <div><label for="res-nom">${t('name')}</label><input id="res-nom" value="${escapeHtml((r && r.nom) || '')}"></div>
           <div><label for="res-cog">${t('surname')}</label><input id="res-cog" value="${escapeHtml((r && r.cognoms) || '')}"></div>
@@ -189,3 +189,9 @@ async function generateMyCert(btn) {
   }
 }
 
+
+
+function openTreasuryDerrames_() {
+  window._trTab = 'DERRAMES';
+  navigate('treasury');
+}

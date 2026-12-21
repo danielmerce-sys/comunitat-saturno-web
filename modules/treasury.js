@@ -96,9 +96,9 @@ function renderTreasury_(res) {
   if (!window._trLimit) window._trLimit = 80;
   const subTabsHtml = `
     <div class="filter-pills" style="margin-bottom:14px;">
-      <button type="button" class="pill-btn ${window._trTab === 'MOVS' ? 'active' : ''}" onclick="window._trTab='MOVS'; renderTreasury_(window.STATE.cache.treasury);">${icon('trending-up')} ${t('tabMovements')}</button>
-      <button type="button" class="pill-btn ${window._trTab === 'QUOTAS' ? 'active' : ''}" onclick="window._trTab='QUOTAS'; renderTreasury_(window.STATE.cache.treasury);">${icon('myflat')} ${t('tabQuotas')}</button>
-      <button type="button" class="pill-btn ${window._trTab === 'DERRAMES' ? 'active' : ''}" onclick="window._trTab='DERRAMES'; renderTreasury_(window.STATE.cache.treasury);">${icon('alert')} ${t('tabDerrames')}</button>
+      <button type="button" class="pill-btn ${window._trTab === 'MOVS' ? 'active' : ''}" data-call="setTreasuryTab_" data-args='["MOVS"]'>${icon('trending-up')} ${t('tabMovements')}</button>
+      <button type="button" class="pill-btn ${window._trTab === 'QUOTAS' ? 'active' : ''}" data-call="setTreasuryTab_" data-args='["QUOTAS"]'>${icon('myflat')} ${t('tabQuotas')}</button>
+      <button type="button" class="pill-btn ${window._trTab === 'DERRAMES' ? 'active' : ''}" data-call="setTreasuryTab_" data-args='["DERRAMES"]'>${icon('alert')} ${t('tabDerrames')}</button>
     </div>`;
 
   if (window._trTab === 'QUOTAS') {
@@ -169,11 +169,11 @@ function renderTreasury_(res) {
   document.getElementById('main-content').innerHTML = `
     ${toolbarHtml_(t('navTreasury'))}
     ${subTabsHtml}
-    ${res.isBoard ? `<div class="card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><input type="file" id="csv-file-input" accept=".csv,.xls,.xlsx" aria-label="CaixaBank" style="width:auto;margin:0;"><button type="button" class="btn btn-primary" onclick="uploadBankCsv(this)">${icon('upload')} ${t('importCsv')}</button></div>` : ''}
+    ${res.isBoard ? `<div class="card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><input type="file" id="csv-file-input" accept=".csv,.xls,.xlsx" aria-label="CaixaBank" style="width:auto;margin:0;"><button type="button" class="btn btn-primary" data-call="uploadBankCsv" data-args='["$el"]'>${icon('upload')} ${t('importCsv')}</button></div>` : ''}
 
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap;">
       <label for="tr-year-sel" style="margin:0;">${t('yearLabel')}</label>
-      <select id="tr-year-sel" onchange="window._trYear=this.value; window._trLimit=80; renderTreasury_(window.STATE.cache.treasury);" style="width:auto;margin:0;min-height:34px;">
+      <select id="tr-year-sel" data-change-call="onTreasuryYearChange_" data-args='["$el"]' style="width:auto;margin:0;min-height:34px;">
         ${years.map(y => `<option value="${y}" ${selYear === y ? 'selected' : ''}>${y}</option>`).join('')}
         <option value="ALL" ${selYear === 'ALL' ? 'selected' : ''}>${t('allYears')}</option>
       </select>
@@ -273,13 +273,13 @@ function renderTreasury_(res) {
       return `<div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
           <h3 style="margin:0;">${t('expensesByCategory')} (${selYear === 'ALL' ? t('filterAll') : selYear})</h3>
-          ${catFilter ? `<button type="button" class="btn btn-sm" onclick="window._trCatFilter=null; window._trLimit=80; renderTreasury_(window.STATE.cache.treasury);">✕ ${t('clearCatFilter')}</button>` : ''}
+          ${catFilter ? `<button type="button" class="btn btn-sm" data-call="clearTreasuryCatFilter_">✕ ${t('clearCatFilter')}</button>` : ''}
         </div>
         ${catList.map(([cat, amt]) => {
           const pct = totalOut > 0 ? Math.round((amt / totalOut) * 100) : 0;
           const isOrd = ORDINARY_CATS.has(cat);
           const isSelected = catFilter === cat;
-          return `<div role="button" tabindex="0" data-cat="${escapeHtml(cat)}" onclick="toggleTreasuryCatFilter_(this.dataset.cat)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}" style="margin-bottom:10px;padding:6px 8px;border-radius:8px;cursor:pointer;border:1px solid ${isSelected ? 'var(--primary)' : 'transparent'};background:${isSelected ? 'var(--primary-container)' : 'transparent'};">
+          return `<div role="button" tabindex="0" data-cat="${escapeHtml(cat)}" data-call="toggleTreasuryCatFilter_" data-args='["$ds.cat"]' data-key-click="1" style="margin-bottom:10px;padding:6px 8px;border-radius:8px;cursor:pointer;border:1px solid ${isSelected ? 'var(--primary)' : 'transparent'};background:${isSelected ? 'var(--primary-container)' : 'transparent'};">
             <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;gap:8px;flex-wrap:wrap;">
               <span><strong>${escapeHtml(tVal(cat))}</strong> <span class="badge" style="font-size:10px;padding:1px 6px;">${isOrd ? t('tagOrdinary') : t('tagExtra')}</span></span>
               <span>${escapeHtml(formatEurNeg(amt))} (${pct}%)</span>
@@ -295,13 +295,13 @@ function renderTreasury_(res) {
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
         <h3 style="margin:0;">${t('bankMovements')} (<span id="tr-movs-count">${movsAfterFilters.length}</span>)${catFilter ? ` · <span class="badge">${escapeHtml(tVal(catFilter))}</span>` : ''}${monthFilter ? ` · <span class="badge">${escapeHtml(monthNames[monthFilter - 1])}</span>` : ''}</h3>
-        <input type="search" id="tr-search" value="${escapeHtml(window._trSearch || '')}" placeholder="${t('searchMovements')}" aria-label="${t('searchMovements')}" oninput="window._trSearch=this.value; window._trLimit=80; updateTreasuryMovsTable_();" style="width:auto;min-width:220px;max-width:100%;margin:0;min-height:36px;">
+        <input type="search" id="tr-search" value="${escapeHtml(window._trSearch || '')}" placeholder="${t('searchMovements')}" aria-label="${t('searchMovements')}" data-input-call="onTreasurySearchInput_" data-args='["$el"]' style="width:auto;min-width:220px;max-width:100%;margin:0;min-height:36px;">
       </div>
       <div class="filter-pills" id="tr-filter-pills">
-        <button type="button" class="pill-btn ${window._trFilter === 'ALL' ? 'active' : ''}" data-tr-filter="ALL" onclick="setTreasuryFilter('ALL')">${t('filterAll')}</button>
-        <button type="button" class="pill-btn ${window._trFilter === 'PEND' ? 'active' : ''}" data-tr-filter="PEND" onclick="setTreasuryFilter('PEND')">${t('filterPend')}</button>
-        <button type="button" class="pill-btn ${window._trFilter === 'IN' ? 'active' : ''}" data-tr-filter="IN" onclick="setTreasuryFilter('IN')">${t('incomes')}</button>
-        <button type="button" class="pill-btn ${window._trFilter === 'OUT' ? 'active' : ''}" data-tr-filter="OUT" onclick="setTreasuryFilter('OUT')">${t('expenses')}</button>
+        <button type="button" class="pill-btn ${window._trFilter === 'ALL' ? 'active' : ''}" data-tr-filter="ALL" data-call="setTreasuryFilter" data-args='["ALL"]'>${t('filterAll')}</button>
+        <button type="button" class="pill-btn ${window._trFilter === 'PEND' ? 'active' : ''}" data-tr-filter="PEND" data-call="setTreasuryFilter" data-args='["PEND"]'>${t('filterPend')}</button>
+        <button type="button" class="pill-btn ${window._trFilter === 'IN' ? 'active' : ''}" data-tr-filter="IN" data-call="setTreasuryFilter" data-args='["IN"]'>${t('incomes')}</button>
+        <button type="button" class="pill-btn ${window._trFilter === 'OUT' ? 'active' : ''}" data-tr-filter="OUT" data-call="setTreasuryFilter" data-args='["OUT"]'>${t('expenses')}</button>
       </div>
       <div class="table-wrap" id="tr-movs-wrap">
         ${buildTreasuryMovsTableHtml_(movsAfterFilters, res.isBoard, cats)}
@@ -356,7 +356,7 @@ function buildTreasuryMovsTableHtml_(list, isBoard, cats) {
     const hasFilters = Boolean(window._trSearch || window._trCatFilter || window._trMonth || (window._trFilter && window._trFilter !== 'ALL'));
     return `<div class="empty-state">
       <div>${escapeHtml(t('noMovementsMatch'))}</div>
-      ${hasFilters ? `<button type="button" class="btn btn-sm" style="margin-top:10px;" onclick="clearAllTreasuryFilters()">${escapeHtml(t('clearAllFilters'))}</button>` : ''}
+      ${hasFilters ? `<button type="button" class="btn btn-sm" style="margin-top:10px;" data-call="clearAllTreasuryFilters">${escapeHtml(t('clearAllFilters'))}</button>` : ''}
     </div>`;
   }
   const limit = window._trLimit || 80;
@@ -386,7 +386,7 @@ function buildTreasuryMovsTableHtml_(list, isBoard, cats) {
     }).join('')}</tbody></table>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;">
       <span style="font-size:12px;color:var(--muted);">${escapeHtml(countLabel)}</span>
-      ${hasMore ? `<button type="button" class="btn btn-sm" onclick="loadMoreTreasuryMovs()">${escapeHtml(t('loadMore'))}</button>` : ''}
+      ${hasMore ? `<button type="button" class="btn btn-sm" data-call="loadMoreTreasuryMovs">${escapeHtml(t('loadMore'))}</button>` : ''}
     </div>`;
 }
 
@@ -483,7 +483,7 @@ function buildQuotasCardBodyHtml_(res, showAll, hasOtherMonths) {
               const cls = v ? 'badge-ok' : 'badge-warn';
               const txt = v ? (isNaN(Number(v)) ? v : `${v} €`) : '—';
               return res.isBoard
-                ? `<td data-label="${escapeHtml(d.label)}"><button type="button" class="btn btn-sm btn-quota-cell ${v ? '' : 'badge-warn'}" data-yr="${escapeHtml(yr)}" data-row="${q.rowNumber}" data-col="${d.col}" data-pis="${escapeHtml(pisLabel)}" data-label="${escapeHtml(d.label)}" data-val="${escapeHtml(v)}" onclick="modalEditQuota_(this.dataset.yr, Number(this.dataset.row), Number(this.dataset.col), this.dataset.pis, this.dataset.label, this.dataset.val)">${escapeHtml(txt)}</button></td>`
+                ? `<td data-label="${escapeHtml(d.label)}"><button type="button" class="btn btn-sm btn-quota-cell ${v ? '' : 'badge-warn'}" data-yr="${escapeHtml(yr)}" data-row="${q.rowNumber}" data-col="${d.col}" data-pis="${escapeHtml(pisLabel)}" data-label="${escapeHtml(d.label)}" data-val="${escapeHtml(v)}" data-call="modalEditQuota_" data-args='["$ds.yr","$num.row","$num.col","$ds.pis","$ds.label","$ds.val"]'>${escapeHtml(txt)}</button></td>`
                 : `<td data-label="${escapeHtml(d.label)}"><span class="badge ${cls}">${escapeHtml(txt)}</span></td>`;
             }).join('')}
             <td data-label="Total"><strong>${escapeHtml(q.total || '0')} €</strong></td>
@@ -551,13 +551,13 @@ function renderQuotasTab_(res, subTabsHtml) {
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap;">
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
         <label for="q-year-sel" style="margin:0;">${t('yearLabel')}</label>
-        <select id="q-year-sel" onchange="loadTreasury(this.value)" style="width:auto;margin:0;min-height:34px;">
+        <select id="q-year-sel" data-change-call="loadTreasury" data-args='["$value"]' style="width:auto;margin:0;min-height:34px;">
           ${allYrChoices.map(y => `<option value="${y}" ${yr === y ? 'selected' : ''}>20${y}</option>`).join('')}
         </select>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
         ${res.isBoard && quotas.length > 0 ? `<button type="button" class="btn btn-sm btn-primary" data-action="tr-batch-quotas" data-yr="${escapeHtml(yr)}">${icon('edit')} ${escapeHtml(t('batchQuotasBtn'))}</button>` : ''}
-        ${quotas.length > 0 ? `<button type="button" id="btn-toggle-quotas-months" class="btn btn-sm" aria-pressed="${showAll ? 'true' : 'false'}" onclick="toggleQuotasAllMonths_()">${escapeHtml(showAll ? t('showQuarterly') : t('showAllMonths'))}</button>` : ''}
+        ${quotas.length > 0 ? `<button type="button" id="btn-toggle-quotas-months" class="btn btn-sm" aria-pressed="${showAll ? 'true' : 'false'}" data-call="toggleQuotasAllMonths_">${escapeHtml(showAll ? t('showQuarterly') : t('showAllMonths'))}</button>` : ''}
       </div>
     </div>
 
@@ -579,7 +579,7 @@ function modalEditQuota_(yr, rowNumber, colIndex, pis, label, currentVal) {
       <label for="m-qt-val">${t('quotaAmountHint')}</label>
       <input id="m-qt-val" value="${escapeHtml(currentVal)}" placeholder="180">
       <div style="display:flex;gap:8px;justify-content:flex-end;">
-        <button type="button" class="btn" onclick="closeModal()">${t('cancel')}</button>
+        <button type="button" class="btn" data-call="closeModal">${t('cancel')}</button>
         <button type="submit" class="btn btn-primary">${t('save')}</button>
       </div>
     </form>`);
@@ -615,7 +615,7 @@ function modalBatchQuotas_(yr) {
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end;margin-bottom:12px;">
         <div>
           <label for="m-bq-col">${escapeHtml(t('selectQuarterMonth'))}</label>
-          <select id="m-bq-col" onchange="onBatchQuotaColChange_()">
+          <select id="m-bq-col" data-change-call="onBatchQuotaColChange_">
             ${qDefs.map(d => `<option value="${d.col}" data-idx="${d.idx}" ${d.col === firstDef.col ? 'selected' : ''}>${escapeHtml(d.label)}</option>`).join('')}
           </select>
         </div>
@@ -625,8 +625,8 @@ function modalBatchQuotas_(yr) {
         </div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
-        <button type="button" class="btn btn-sm" onclick="applyBatchQuotaAmount_(false)">${escapeHtml(t('applyAllBtn'))}</button>
-        <button type="button" class="btn btn-sm" onclick="applyBatchQuotaAmount_(true)">${escapeHtml(t('applyEmptyBtn'))}</button>
+        <button type="button" class="btn btn-sm" data-call="applyBatchQuotaAmount_" data-args='[false]'>${escapeHtml(t('applyAllBtn'))}</button>
+        <button type="button" class="btn btn-sm" data-call="applyBatchQuotaAmount_" data-args='[true]'>${escapeHtml(t('applyEmptyBtn'))}</button>
       </div>
       <div style="max-height:320px;overflow-y:auto;border:1px solid var(--border);border-radius:10px;padding:8px;">
         ${quotas.map(q => {
@@ -640,7 +640,7 @@ function modalBatchQuotas_(yr) {
         }).join('')}
       </div>
       <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;">
-        <button type="button" class="btn" onclick="closeModal()">${escapeHtml(t('cancel'))}</button>
+        <button type="button" class="btn" data-call="closeModal">${escapeHtml(t('cancel'))}</button>
         <button type="submit" class="btn btn-primary">${escapeHtml(t('save'))}</button>
       </div>
     </form>`, true);
@@ -740,14 +740,14 @@ function renderDerramesTab_(res, subTabsHtml) {
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
         ${derrames.length > 0 ? `
           <label for="der-sel" style="margin:0;">${escapeHtml(t('derramaSelect'))}</label>
-          <select id="der-sel" onchange="window._trDerramaId=this.value; renderTreasury_(window.STATE.cache.treasury);" style="width:auto;margin:0;min-height:34px;">
+          <select id="der-sel" data-change-call="onTreasuryDerramaChange_" data-args='["$el"]' style="width:auto;margin:0;min-height:34px;">
             ${derrames.map(d => `<option value="${escapeHtml(d.idDerrama)}" ${sel && sel.idDerrama === d.idDerrama ? 'selected' : ''}>${escapeHtml(d.titol)} (${escapeHtml(tVal(d.estat))})</option>`).join('')}
           </select>
         ` : ''}
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
         ${res.isBoard && sel ? `<button type="button" class="btn btn-sm btn-primary" data-action="tr-batch-derrama" data-id="${escapeHtml(sel.idDerrama)}">${icon('edit')} ${escapeHtml(t('derramaBatchBtn'))}</button>` : ''}
-        ${res.isBoard ? `<button type="button" class="btn btn-sm ${sel ? '' : 'btn-primary'}" onclick="modalEditDerrama_()">${icon('plus')} ${escapeHtml(t('newDerrama'))}</button>` : ''}
+        ${res.isBoard ? `<button type="button" class="btn btn-sm ${sel ? '' : 'btn-primary'}" data-call="modalEditDerrama_">${icon('plus')} ${escapeHtml(t('newDerrama'))}</button>` : ''}
       </div>
     </div>
 
@@ -761,7 +761,7 @@ function renderDerramesTab_(res, subTabsHtml) {
               ${sel.dataLimit ? `<span class="badge">${escapeHtml(t('derramaDueDate'))}: ${escapeHtml(formatDateShort_(sel.dataLimit))}</span>` : ''}
             </div>
             ${sel.descripcio ? `<p style="margin:8px 0 0;color:var(--muted);font-size:13px;">${escapeHtml(sel.descripcio)}</p>` : ''}
-            ${linkedWork ? `<p style="margin:6px 0 0;font-size:12px;"><a href="#" onclick="event.preventDefault(); navigate('works');">${icon('works')} ${escapeHtml(linkedWork.titol)}</a></p>` : ''}
+            ${linkedWork ? `<p style="margin:6px 0 0;font-size:12px;"><a href="#" data-call="navigate" data-args='["works"]' data-prevent="1">${icon('works')} ${escapeHtml(linkedWork.titol)}</a></p>` : ''}
           </div>
           ${res.isBoard ? `
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -807,8 +807,8 @@ function renderDerramesTab_(res, subTabsHtml) {
                   ${res.isBoard ? `
                     <td data-label="${escapeHtml(t('colActions'))}">
                       <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                        ${p.estat !== 'Pagat' && p.estat !== 'Exempt' ? `<button type="button" class="btn btn-sm btn-primary" style="min-height:28px;padding:2px 8px;" data-der="${escapeHtml(sel.idDerrama)}" data-pis="${escapeHtml(p.pis)}" data-amt="${p.importAssignat}" onclick="quickMarkDerramaPaid_(this.dataset.der, this.dataset.pis, Number(this.dataset.amt))">${escapeHtml(t('derramaMarkPaidQuick'))}</button>` : ''}
-                        <button type="button" class="btn btn-sm" style="min-height:28px;padding:2px 8px;" data-der="${escapeHtml(sel.idDerrama)}" data-pis="${escapeHtml(p.pis)}" onclick="modalEditDerramaPayment_(this.dataset.der, this.dataset.pis)">${icon('edit')}</button>
+                        ${p.estat !== 'Pagat' && p.estat !== 'Exempt' ? `<button type="button" class="btn btn-sm btn-primary" style="min-height:28px;padding:2px 8px;" data-der="${escapeHtml(sel.idDerrama)}" data-pis="${escapeHtml(p.pis)}" data-amt="${p.importAssignat}" data-call="quickMarkDerramaPaid_" data-args='["$ds.der","$ds.pis","$num.amt"]'>${escapeHtml(t('derramaMarkPaidQuick'))}</button>` : ''}
+                        <button type="button" class="btn btn-sm" style="min-height:28px;padding:2px 8px;" data-der="${escapeHtml(sel.idDerrama)}" data-pis="${escapeHtml(p.pis)}" data-call="modalEditDerramaPayment_" data-args='["$ds.der","$ds.pis"]'>${icon('edit')}</button>
                       </div>
                     </td>` : ''}
                 </tr>`;
@@ -868,7 +868,7 @@ function modalEditDerrama_(idDerrama) {
           <span>${escapeHtml(t('derramaUpdatePendingHint'))}</span>
         </label>` : ''}
       <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;">
-        <button type="button" class="btn" onclick="closeModal()">${t('cancel')}</button>
+        <button type="button" class="btn" data-call="closeModal">${t('cancel')}</button>
         <button type="submit" class="btn btn-primary">${t('save')}</button>
       </div>
     </form>`);
@@ -975,7 +975,7 @@ function modalEditDerramaPayment_(idDerrama, pis) {
         <span>${escapeHtml(tVal('Exempt'))}</span>
       </label>
       <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;">
-        <button type="button" class="btn" onclick="closeModal()">${t('cancel')}</button>
+        <button type="button" class="btn" data-call="closeModal">${t('cancel')}</button>
         <button type="submit" class="btn btn-primary">${t('save')}</button>
       </div>
     </form>`);
@@ -1013,7 +1013,7 @@ function modalBatchDerrama_(idDerrama) {
   openModal(`${t('derramaBatchTitle')} · ${der.titol}`, `
     <form data-action="tr-submit-batch-derrama" data-id="${escapeHtml(idDerrama)}">
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
-        <button type="button" class="btn btn-sm" onclick="markAllBatchDerramaPaid_()">${escapeHtml(t('derramaMarkAllPaid'))}</button>
+        <button type="button" class="btn btn-sm" data-call="markAllBatchDerramaPaid_">${escapeHtml(t('derramaMarkAllPaid'))}</button>
       </div>
       <div style="max-height:340px;overflow-y:auto;border:1px solid var(--border);border-radius:10px;padding:8px;">
         ${der.pagaments.map(p => `
@@ -1026,7 +1026,7 @@ function modalBatchDerrama_(idDerrama) {
         `).join('')}
       </div>
       <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;">
-        <button type="button" class="btn" onclick="closeModal()">${escapeHtml(t('cancel'))}</button>
+        <button type="button" class="btn" data-call="closeModal">${escapeHtml(t('cancel'))}</button>
         <button type="submit" class="btn btn-primary">${escapeHtml(t('save'))}</button>
       </div>
     </form>`, true);
@@ -1077,10 +1077,10 @@ function modalReviewMovement(idHash) {
     <p style="margin-top:0;font-size:13px;color:var(--muted);">${escapeHtml(formatDateShort_(m.data))} · <strong>${escapeHtml(m.concepte)}</strong> (${escapeHtml(formatEur(m.import))})</p>
     <form data-action="tr-submit-review-movement" data-id="${escapeHtml(m.idHash)}">
       <label for="m-mv-cat">${t('colCategory')}</label>
-      <select id="m-mv-cat" onchange="onReviewCatChange_()">${catOpts}</select>
+      <select id="m-mv-cat" data-change-call="onReviewCatChange_">${catOpts}</select>
       <div id="m-mv-derrama-wrap" class="${m.categoria === 'Derrama' && derrames.length > 0 ? '' : 'hidden'}" style="padding:10px;border-radius:10px;background:var(--surface-low);border:1px solid var(--border);margin-bottom:10px;">
         <label for="m-mv-der" style="margin-top:0;">${escapeHtml(t('derramaLinkBank'))}</label>
-        <select id="m-mv-der" onchange="onReviewDerramaChange_()">${derOpts}</select>
+        <select id="m-mv-der" data-change-call="onReviewDerramaChange_">${derOpts}</select>
         <label for="m-mv-der-pis">${escapeHtml(t('colFlat'))}</label>
         <select id="m-mv-der-pis"><option value="">—</option></select>
       </div>
@@ -1092,7 +1092,7 @@ function modalReviewMovement(idHash) {
       <label for="m-mv-ref">${t('refLabel')}</label>
       <input id="m-mv-ref" value="${escapeHtml(m.referencia)}" placeholder="Pis 4-1 / Fra. 130-23">
       <div style="display:flex;gap:8px;justify-content:flex-end;">
-        <button type="button" class="btn" onclick="closeModal()">${t('cancel')}</button>
+        <button type="button" class="btn" data-call="closeModal">${t('cancel')}</button>
         <button type="submit" class="btn btn-primary">${t('save')}</button>
       </div>
     </form>`);
@@ -1210,3 +1210,11 @@ async function syncBankFolder(btn) {
   }
 }
 
+
+
+// Accions de Tresoreria (cridades des de data-call / data-input-call / data-change-call; vegeu app.js)
+function setTreasuryTab_(tab) { window._trTab = tab; renderTreasury_(window.STATE.cache.treasury); }
+function onTreasuryYearChange_(el) { window._trYear = el.value; window._trLimit = 80; renderTreasury_(window.STATE.cache.treasury); }
+function clearTreasuryCatFilter_() { window._trCatFilter = null; window._trLimit = 80; renderTreasury_(window.STATE.cache.treasury); }
+function onTreasurySearchInput_(el) { window._trSearch = el.value; window._trLimit = 80; updateTreasuryMovsTable_(); }
+function onTreasuryDerramaChange_(el) { window._trDerramaId = el.value; renderTreasury_(window.STATE.cache.treasury); }

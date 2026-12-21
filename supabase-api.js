@@ -264,12 +264,14 @@ function openPrintableDocument_(title, htmlBody) {
 <body>
   <div class="no-print">
     <span><strong>Comunitat Saturno</strong> · Document llest per desar en PDF i pujar a Google Drive</span>
-    <button class="btn" onclick="window.print()">Imprimir / Desar PDF</button>
+    <button class="btn" id="print-btn">Imprimir / Desar PDF</button>
   </div>
   ${htmlBody}
 </body>
 </html>`);
   win.document.close();
+  const printBtn = win.document.getElementById('print-btn');
+  if (printBtn) printBtn.addEventListener('click', () => win.print());
   return true;
 }
 

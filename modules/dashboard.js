@@ -77,15 +77,15 @@ function renderDashboard_(res) {
   if (s.isBoard) {
     const isEs = window.STATE.lang === 'es';
     if (res.bank.pendingReview > 0) {
-      alerts.push(`<a class="alert-item" href="#" onclick="event.preventDefault(); window._trTab='MOVS'; window._trYear='ALL'; window._trCatFilter=null; window._trFilter='PEND'; navigate('treasury');"><span class="alert-item-left"><span class="alert-item-icon">${icon('alert')}</span><span>${isEs ? `Tienes <strong>${res.bank.pendingReview}</strong> movimientos bancarios pendientes de revisar` : `Tens <strong>${res.bank.pendingReview}</strong> moviments bancaris pendents de revisar`}</span></span><span class="alert-item-chevron">${icon('chevron-right')}</span></a>`);
+      alerts.push(`<a class="alert-item" href="#" data-call="openPendingReviewMovs_"><span class="alert-item-left"><span class="alert-item-icon">${icon('alert')}</span><span>${isEs ? `Tienes <strong>${res.bank.pendingReview}</strong> movimientos bancarios pendientes de revisar` : `Tens <strong>${res.bank.pendingReview}</strong> moviments bancaris pendents de revisar`}</span></span><span class="alert-item-chevron">${icon('chevron-right')}</span></a>`);
     }
     const insRen = (sv.configItems || []).find(c => c.clau === 'Data_Renovacio');
     if (insRen && !insRen.valor) {
-      alerts.push(`<a class="alert-item" href="#" onclick="event.preventDefault(); navigate('services');"><span class="alert-item-left"><span class="alert-item-icon">${icon('calendar')}</span><span>${isEs ? 'Falta indicar la fecha de renovación del seguro en Servicios' : 'Falta indicar la data de renovació de l\'assegurança a Serveis'}</span></span><span class="alert-item-chevron">${icon('chevron-right')}</span></a>`);
+      alerts.push(`<a class="alert-item" href="#" data-call="navigate" data-args='["services"]' data-prevent="1"><span class="alert-item-left"><span class="alert-item-icon">${icon('calendar')}</span><span>${isEs ? 'Falta indicar la fecha de renovación del seguro en Servicios' : 'Falta indicar la data de renovació de l\'assegurança a Serveis'}</span></span><span class="alert-item-chevron">${icon('chevron-right')}</span></a>`);
     }
     const propVeins = (res.topics || []).filter(tp => tp.prioritat === 'Proposta veí');
     if (propVeins.length > 0) {
-      alerts.push(`<a class="alert-item" href="#" onclick="event.preventDefault(); navigate('meetings');"><span class="alert-item-left"><span class="alert-item-icon">${icon('message')}</span><span>${isEs ? `Hay <strong>${propVeins.length}</strong> propuestas nuevas de vecinos en Reuniones` : `Hi ha <strong>${propVeins.length}</strong> propostes noves de veïns a Reunions`}</span></span><span class="alert-item-chevron">${icon('chevron-right')}</span></a>`);
+      alerts.push(`<a class="alert-item" href="#" data-call="navigate" data-args='["meetings"]' data-prevent="1"><span class="alert-item-left"><span class="alert-item-icon">${icon('message')}</span><span>${isEs ? `Hay <strong>${propVeins.length}</strong> propuestas nuevas de vecinos en Reuniones` : `Hi ha <strong>${propVeins.length}</strong> propostes noves de veïns a Reunions`}</span></span><span class="alert-item-chevron">${icon('chevron-right')}</span></a>`);
     }
   }
 
@@ -119,15 +119,15 @@ function renderDashboard_(res) {
           </div>
         </div>
         <div style="display:flex;gap:8px;align-items:center;">
-          <button type="button" class="btn btn-sm btn-primary" onclick="navigate('myflat')">${escapeHtml(t('goToMyFlat'))}</button>
-          <button type="button" class="btn btn-sm" onclick="window._pinBannerDismissed=true; this.closest('.pin-banner').remove();" aria-label="${escapeHtml(t('cancel'))}">✕</button>
+          <button type="button" class="btn btn-sm btn-primary" data-call="navigate" data-args='["myflat"]'>${escapeHtml(t('goToMyFlat'))}</button>
+          <button type="button" class="btn btn-sm" data-call="dismissPinBanner_" data-args='["$el"]' aria-label="${escapeHtml(t('cancel'))}">✕</button>
         </div>
       </div>` : ''}
 
     ${alerts.length > 0 ? `<div class="card alerts-card"><h3 class="alerts-title">${icon('bell')} ${t('alertsTitle')}</h3><div class="alert-list">${alerts.join('')}</div></div>` : ''}
 
     <div class="grid-kpi">
-      <div class="card kpi-card" role="button" tabindex="0" onclick="navigate('treasury')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();navigate('treasury');}">
+      <div class="card kpi-card" role="button" tabindex="0" data-call="navigate" data-args='["treasury"]' data-key-click="1">
         <div class="kpi-head">
           <div class="kpi-label">${t('bankBalance')}</div>
           <span class="kpi-icon">${icon('treasury')}</span>
@@ -135,21 +135,21 @@ function renderDashboard_(res) {
         <div class="kpi-val">${escapeHtml(formatEur(res.bank.saldo))}</div>
         <div class="kpi-sub">${escapeHtml(formatShortDate_(res.bank.lastDate))}</div>
       </div>
-      <div class="card kpi-card" role="button" tabindex="0" onclick="navigate('treasury')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();navigate('treasury');}">
+      <div class="card kpi-card" role="button" tabindex="0" data-call="navigate" data-args='["treasury"]' data-key-click="1">
         <div class="kpi-head">
           <div class="kpi-label">${t('incomes')} ${curYear || ''}</div>
           <span class="kpi-icon is-ok">${icon('trending-up')}</span>
         </div>
         <div class="kpi-val" style="color:var(--success);">+${escapeHtml(formatEur(yIn))}</div>
       </div>
-      <div class="card kpi-card" role="button" tabindex="0" onclick="navigate('treasury')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();navigate('treasury');}">
+      <div class="card kpi-card" role="button" tabindex="0" data-call="navigate" data-args='["treasury"]' data-key-click="1">
         <div class="kpi-head">
           <div class="kpi-label">${t('expenses')} ${curYear || ''}</div>
           <span class="kpi-icon is-danger">${icon('trending-down')}</span>
         </div>
         <div class="kpi-val" style="color:var(--danger);">${escapeHtml(formatEurNeg(yOut))}</div>
       </div>
-      <div class="card kpi-card" role="button" tabindex="0" onclick="navigate('treasury')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();navigate('treasury');}">
+      <div class="card kpi-card" role="button" tabindex="0" data-call="navigate" data-args='["treasury"]' data-key-click="1">
         <div class="kpi-head">
           <div class="kpi-label">${ySup >= 0 ? t('surplus') : t('deficit')} ${curYear || ''}</div>
           <span class="kpi-icon ${ySup >= 0 ? 'is-ok' : 'is-danger'}">${icon('scale')}</span>
@@ -185,8 +185,8 @@ function renderDashboard_(res) {
         </div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button type="button" class="btn btn-sm" onclick="navigate('myflat')">${t('myFlatBtn')}</button>
-        <button type="button" class="btn btn-sm btn-primary" onclick="generateMyCert(this)">${icon('file')} ${t('downloadCert')}</button>
+        <button type="button" class="btn btn-sm" data-call="navigate" data-args='["myflat"]'>${t('myFlatBtn')}</button>
+        <button type="button" class="btn btn-sm btn-primary" data-call="generateMyCert" data-args='["$el"]'>${icon('file')} ${t('downloadCert')}</button>
       </div>
     </div>
 
@@ -194,7 +194,7 @@ function renderDashboard_(res) {
       <div class="card" style="margin-bottom:0;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
           <h3 class="card-title-row" style="margin:0;"><span class="card-title-icon">${icon('meetings')}</span> ${t('meetingsCleanTitle')}</h3>
-          <button type="button" class="btn btn-sm" onclick="navigate('meetings')">${t('viewAllInMeetings')}</button>
+          <button type="button" class="btn btn-sm" data-call="navigate" data-args='["meetings"]'>${t('viewAllInMeetings')}</button>
         </div>
         ${res.latestActa && res.latestActa.stats && res.latestActa.stats.total > 0 ? `
           <div style="margin-bottom:12px;">
@@ -226,7 +226,7 @@ function renderDashboard_(res) {
         </div>
       </div>
 
-      <div class="card kpi-card" style="margin-bottom:0;" role="button" tabindex="0" onclick="navigate('works')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();navigate('works');}">
+      <div class="card kpi-card" style="margin-bottom:0;" role="button" tabindex="0" data-call="navigate" data-args='["works"]' data-key-click="1">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
           <h3 class="card-title-row" style="margin:0;"><span class="card-title-icon">${icon('works')}</span> ${t('activeWorks')} (${activeWorks.length})</h3>
           <span style="color:var(--muted);">${icon('chevron-right')}</span>
@@ -238,15 +238,15 @@ function renderDashboard_(res) {
     <div class="card" style="margin-top:16px;">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
         <h3 style="margin:0;">${t('openTopics')} (${res.openTopicsCount})</h3>
-        <button type="button" class="btn btn-sm" onclick="modalNewTopic()">${icon('plus')} ${escapeHtml(t('proposeTopic'))}</button>
+        <button type="button" class="btn btn-sm" data-call="modalNewTopic">${icon('plus')} ${escapeHtml(t('proposeTopic'))}</button>
       </div>
-      ${res.topics.length === 0 ? '<p style="color:var(--muted);">—</p>' : `<div class="table-wrap"><table><thead><tr><th>${t('colTitle')}</th><th>${t('colStatus')}</th><th>${t('colPriority')}</th>${s.isBoard ? `<th>${t('colActions')}</th>` : ''}</tr></thead><tbody>${res.topics.map(tp => `<tr><td><strong>${escapeHtml(tp.titol)}</strong>${tp.detall ? `<div style="font-size:12px;color:var(--muted);">${escapeHtml(tp.detall)}</div>` : ''}</td><td><span class="badge">${escapeHtml(tVal(tp.estat))}</span></td><td>${escapeHtml(tVal(tp.prioritat))}</td>${s.isBoard ? `<td style="white-space:nowrap;"><button type="button" class="btn btn-sm btn-icon" data-tid="${escapeHtml(tp.id || tp.rowNumber)}" onclick="modalEditTopic(this.dataset.tid, 'dashboard')" aria-label="${escapeHtml(t('editField'))}">${icon('edit')}</button> <button type="button" class="btn btn-sm btn-icon" data-tid="${escapeHtml(tp.id || tp.rowNumber)}" onclick="runDeleteTopic(this.dataset.tid, 'dashboard')" aria-label="${escapeHtml(t('deleteBtn'))}">${icon('trash')}</button></td>` : ''}</tr>`).join('')}</tbody></table></div>`}
+      ${res.topics.length === 0 ? '<p style="color:var(--muted);">—</p>' : `<div class="table-wrap"><table><thead><tr><th>${t('colTitle')}</th><th>${t('colStatus')}</th><th>${t('colPriority')}</th>${s.isBoard ? `<th>${t('colActions')}</th>` : ''}</tr></thead><tbody>${res.topics.map(tp => `<tr><td><strong>${escapeHtml(tp.titol)}</strong>${tp.detall ? `<div style="font-size:12px;color:var(--muted);">${escapeHtml(tp.detall)}</div>` : ''}</td><td><span class="badge">${escapeHtml(tVal(tp.estat))}</span></td><td>${escapeHtml(tVal(tp.prioritat))}</td>${s.isBoard ? `<td style="white-space:nowrap;"><button type="button" class="btn btn-sm btn-icon" data-tid="${escapeHtml(tp.id || tp.rowNumber)}" data-call="modalEditTopic" data-args='["$ds.tid","dashboard"]' aria-label="${escapeHtml(t('editField'))}">${icon('edit')}</button> <button type="button" class="btn btn-sm btn-icon" data-tid="${escapeHtml(tp.id || tp.rowNumber)}" data-call="runDeleteTopic" data-args='["$ds.tid","dashboard"]' aria-label="${escapeHtml(t('deleteBtn'))}">${icon('trash')}</button></td>` : ''}</tr>`).join('')}</tbody></table></div>`}
     </div>
 
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
         <h3 class="card-title-row" style="margin:0;"><span class="card-title-icon">${icon('file')}</span> ${t('normativeAndServicesTitle')}</h3>
-        <button type="button" class="btn btn-sm" onclick="navigate('notices')">${escapeHtml(t('viewAllNotices'))}</button>
+        <button type="button" class="btn btn-sm" data-call="navigate" data-args='["notices"]'>${escapeHtml(t('viewAllNotices'))}</button>
       </div>
       <div class="doc-list">
         ${(() => {
@@ -293,7 +293,7 @@ function renderDashboard_(res) {
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
             <h3 class="card-title-row" style="margin:0;"><span class="card-title-icon">${icon('phone')}</span> ${escapeHtml(t('usefulPhonesTitle'))}</h3>
-            <button type="button" class="btn btn-sm" onclick="navigate('services')">${escapeHtml(t('viewServicesBtn'))}</button>
+            <button type="button" class="btn btn-sm" data-call="navigate" data-args='["services"]'>${escapeHtml(t('viewServicesBtn'))}</button>
           </div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;">
             ${cards.join('')}
@@ -302,3 +302,16 @@ function renderDashboard_(res) {
     })()}`;
 }
 
+
+
+// Accions de la pàgina d'inici (cridades des de data-call; vegeu app.js)
+function openPendingReviewMovs_() {
+  window._trTab = 'MOVS'; window._trYear = 'ALL'; window._trCatFilter = null; window._trFilter = 'PEND';
+  navigate('treasury');
+}
+
+function dismissPinBanner_(el) {
+  window._pinBannerDismissed = true;
+  const banner = el.closest('.pin-banner');
+  if (banner) banner.remove();
+}

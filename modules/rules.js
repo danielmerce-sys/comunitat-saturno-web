@@ -318,7 +318,7 @@ function renderRules_(res) {
   const showSearch = !activeCachedDoc || activeCachedDoc.kind === 'text' || activeCachedDoc.kind === 'html';
 
   const fileTabsHtml = files.length > 1
-    ? `<div class="filter-pills" style="margin-bottom:12px;">${files.map(f => `<button type="button" class="pill-btn ${activeFile && activeFile.id === f.id ? 'active' : ''}" data-id="${escapeHtml(f.id)}" onclick="selectRulesFile_(this.dataset.id)">${icon('file')} ${escapeHtml(f.name)}</button>`).join('')}</div>`
+    ? `<div class="filter-pills" style="margin-bottom:12px;">${files.map(f => `<button type="button" class="pill-btn ${activeFile && activeFile.id === f.id ? 'active' : ''}" data-id="${escapeHtml(f.id)}" data-call="selectRulesFile_" data-args='["$ds.id"]'>${icon('file')} ${escapeHtml(f.name)}</button>`).join('')}</div>`
     : '';
 
   document.getElementById('main-content').innerHTML = `
@@ -330,7 +330,7 @@ function renderRules_(res) {
         <h3 style="margin:0;">${icon('lock')} ${escapeHtml(activeFile ? activeFile.name : t('rulesAndNormativeTitle'))}</h3>
         ${activeFile && activeFile.url ? `<a class="btn btn-sm" href="${escapeHtml(safeUrl_(activeFile.url))}" target="_blank" rel="noopener">${escapeHtml(t('openInDriveBtn'))} ${icon('external-link')}</a>` : ''}
       </div>
-      ${activeFile && showSearch ? `<div style="margin-bottom:12px;"><input type="search" id="rules-search-input" value="${escapeHtml(searchVal)}" placeholder="${escapeHtml(t('searchRulesPlaceholder'))}" oninput="filterRulesReader_()" style="margin:0;"></div>` : ''}
+      ${activeFile && showSearch ? `<div style="margin-bottom:12px;"><input type="search" id="rules-search-input" value="${escapeHtml(searchVal)}" placeholder="${escapeHtml(t('searchRulesPlaceholder'))}" data-input-call="filterRulesReader_" style="margin:0;"></div>` : ''}
       <div id="rules-reader-content">
         ${activeFile ? `<div style="color:var(--muted);padding:12px 0;">${escapeHtml(t('loadingDocContent'))}</div>` : `<div class="empty-state">${escapeHtml(t('noRulesDocs'))}</div>`}
       </div>
@@ -338,7 +338,7 @@ function renderRules_(res) {
     <div class="card">
       <h3 style="margin-top:0;">${icon('message')} ${escapeHtml(t('rulesProposalsTitle'))}</h3>
       <p style="font-size:13px;color:var(--muted);margin-top:0;">${escapeHtml(t('rulesProposalsDesc'))}</p>
-      <form onsubmit="event.preventDefault(); submitRuleProposal_();">
+      <form data-submit-call="submitRuleProposal_">
         <label for="rule-prop-title">${escapeHtml(t('ruleProposalTopicLabel'))}</label>
         <input id="rule-prop-title" required maxlength="140" placeholder="${escapeHtml(t('ruleProposalTopicPlaceholder'))}">
         <label for="rule-prop-detail">${escapeHtml(t('ruleProposalDetailLabel'))}</label>

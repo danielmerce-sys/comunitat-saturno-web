@@ -60,8 +60,8 @@ function renderNotices_(res) {
     ${toolbarHtml_(t('navNotices'))}
     <div class="guide-banner">${icon('bell')} <span>${escapeHtml(t('noticesGuide'))}</span></div>
     <div class="card" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
-      <input type="search" id="notices-search-input" value="${escapeHtml(searchVal)}" placeholder="${escapeHtml(t('searchNoticesPlaceholder'))}" oninput="filterNoticesList_()" style="flex:1;min-width:200px;margin:0;">
-      ${years.length > 0 ? `<select id="notices-year-select" aria-label="${escapeHtml(t('allYearsLabel'))}" onchange="filterNoticesList_()" style="width:auto;min-width:130px;margin:0;">
+      <input type="search" id="notices-search-input" value="${escapeHtml(searchVal)}" placeholder="${escapeHtml(t('searchNoticesPlaceholder'))}" data-input-call="filterNoticesList_" style="flex:1;min-width:200px;margin:0;">
+      ${years.length > 0 ? `<select id="notices-year-select" aria-label="${escapeHtml(t('allYearsLabel'))}" data-change-call="filterNoticesList_" style="width:auto;min-width:130px;margin:0;">
         <option value="ALL" ${yearVal === 'ALL' ? 'selected' : ''}>${escapeHtml(t('allYearsLabel'))}</option>
         ${years.map(y => `<option value="${escapeHtml(y)}" ${yearVal === y ? 'selected' : ''}>${escapeHtml(y)}</option>`).join('')}
       </select>` : ''}

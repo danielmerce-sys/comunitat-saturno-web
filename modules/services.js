@@ -136,8 +136,8 @@ function renderServices_(res) {
         <td data-label="${escapeHtml(t('detailLabel'))}">${renderConfigVal(c)}</td>
         <td data-label="${escapeHtml(t('colNotes'))}" style="color:var(--muted);font-size:12px;">${linkifyPhonesHtml_(c.notes, false)}</td>
         ${res.isBoard ? `<td data-label="" style="text-align:right;white-space:nowrap;">
-          <button type="button" class="btn btn-sm btn-icon" onclick="moveServiceField(this, -1)" ${idx === 0 ? 'disabled' : ''} aria-label="${escapeHtml(t('moveUp'))}">${icon('chevron-up')}</button>
-          <button type="button" class="btn btn-sm btn-icon" onclick="moveServiceField(this, 1)" ${idx === items.length - 1 ? 'disabled' : ''} aria-label="${escapeHtml(t('moveDown'))}">${icon('chevron-down')}</button>
+          <button type="button" class="btn btn-sm btn-icon" data-call="moveServiceField" data-args='["$el",-1]' ${idx === 0 ? 'disabled' : ''} aria-label="${escapeHtml(t('moveUp'))}">${icon('chevron-up')}</button>
+          <button type="button" class="btn btn-sm btn-icon" data-call="moveServiceField" data-args='["$el",1]' ${idx === items.length - 1 ? 'disabled' : ''} aria-label="${escapeHtml(t('moveDown'))}">${icon('chevron-down')}</button>
           ${editBtn}
         </td>` : ''}
       </tr>`;
@@ -173,17 +173,17 @@ function renderServices_(res) {
     const boardToolbar = res.isBoard ? `
       <div class="md-accordion-toolbar">
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-          <button type="button" class="btn btn-sm btn-icon" onclick="moveServiceSection(this, -1)" aria-label="${escapeHtml(t('moveUp'))}">${icon('chevron-up')}</button>
-          <button type="button" class="btn btn-sm btn-icon" onclick="moveServiceSection(this, 1)" aria-label="${escapeHtml(t('moveDown'))}">${icon('chevron-down')}</button>
+          <button type="button" class="btn btn-sm btn-icon" data-call="moveServiceSection" data-args='["$el",-1]' aria-label="${escapeHtml(t('moveUp'))}">${icon('chevron-up')}</button>
+          <button type="button" class="btn btn-sm btn-icon" data-call="moveServiceSection" data-args='["$el",1]' aria-label="${escapeHtml(t('moveDown'))}">${icon('chevron-down')}</button>
           <label class="check-row" style="margin:0 0 0 6px;font-size:13px;">
-            <input type="checkbox" data-sec="${escapeHtml(sec)}" ${isOnDash ? 'checked' : ''} onchange="toggleServiceDashboard(this.dataset.sec, this.checked, this)">
+            <input type="checkbox" data-sec="${escapeHtml(sec)}" ${isOnDash ? 'checked' : ''} data-change-call="toggleServiceDashboard" data-args='["$ds.sec","$checked","$el"]'>
             ${escapeHtml(t('showOnDashboard'))}
           </label>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-          <button type="button" class="btn btn-sm" data-sec="${escapeHtml(sec)}" onclick="modalEditServiceIcon(this.dataset.sec)">${secIcon(sec)} ${escapeHtml(t('changeIcon'))}</button>
-          <button type="button" class="btn btn-sm" data-sec="${escapeHtml(sec)}" onclick="modalEditService(null, this.dataset.sec)">${icon('plus')} ${t('addField')}</button>
-          <button type="button" class="btn btn-sm btn-icon" data-sec="${escapeHtml(sec)}" onclick="deleteServiceSection(this.dataset.sec)" aria-label="${escapeHtml(t('deleteBtn'))}">${icon('trash')}</button>
+          <button type="button" class="btn btn-sm" data-sec="${escapeHtml(sec)}" data-call="modalEditServiceIcon" data-args='["$ds.sec"]'>${secIcon(sec)} ${escapeHtml(t('changeIcon'))}</button>
+          <button type="button" class="btn btn-sm" data-sec="${escapeHtml(sec)}" data-call="modalEditService" data-args='[null,"$ds.sec"]'>${icon('plus')} ${t('addField')}</button>
+          <button type="button" class="btn btn-sm btn-icon" data-sec="${escapeHtml(sec)}" data-call="deleteServiceSection" data-args='["$ds.sec"]' aria-label="${escapeHtml(t('deleteBtn'))}">${icon('trash')}</button>
         </div>
       </div>` : '';
     return {
@@ -221,10 +221,10 @@ function renderServices_(res) {
     ${toolbarHtml_(t('navServices'))}
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button type="button" class="btn btn-sm" onclick="toggleAllServices(true)">${icon('chevron-down')} ${escapeHtml(t('expandAll'))}</button>
-        <button type="button" class="btn btn-sm" onclick="toggleAllServices(false)">${icon('chevron-up')} ${escapeHtml(t('collapseAll'))}</button>
+        <button type="button" class="btn btn-sm" data-call="toggleAllServices" data-args='[true]'>${icon('chevron-down')} ${escapeHtml(t('expandAll'))}</button>
+        <button type="button" class="btn btn-sm" data-call="toggleAllServices" data-args='[false]'>${icon('chevron-up')} ${escapeHtml(t('collapseAll'))}</button>
       </div>
-      ${res.isBoard ? `<button type="button" class="btn btn-sm btn-primary" onclick="modalEditProvider(null)">${icon('plus')} ${t('newProvider')}</button>` : ''}
+      ${res.isBoard ? `<button type="button" class="btn btn-sm btn-primary" data-call="modalEditProvider" data-args='[null]'>${icon('plus')} ${t('newProvider')}</button>` : ''}
     </div>
     <div id="services-list">${serviceCards.map(c => c.html).join('')}</div>`;
 
@@ -388,7 +388,7 @@ function modalEditService(rowNumber, defaultSec) {
       <div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;">
         ${item ? `<button type="button" class="btn btn-sm btn-tonal-danger" data-action="service-delete-field" data-row="${Number(item.rowNumber)}" data-orig-sec="${escapeHtml(item.seccio)}" data-orig-clau="${escapeHtml(item.clau)}">${t('deleteBtn')}</button>` : '<span></span>'}
         <div style="display:flex;gap:8px;">
-          <button type="button" class="btn" onclick="closeModal()">${t('cancel')}</button>
+          <button type="button" class="btn" data-call="closeModal">${t('cancel')}</button>
           <button type="submit" class="btn btn-primary">${t('save')}</button>
         </div>
       </div>
@@ -444,7 +444,7 @@ function modalEditServiceIcon(sec) {
       <label>${escapeHtml(t('iconLabel'))}</label>
       ${buildIconPickerHtml_('m-srv-icon', cur)}
       <div style="display:flex;gap:8px;justify-content:flex-end;">
-        <button type="button" class="btn" onclick="closeModal()">${t('cancel')}</button>
+        <button type="button" class="btn" data-call="closeModal">${t('cancel')}</button>
         <button type="submit" class="btn btn-primary">${t('save')}</button>
       </div>
     </form>`);
@@ -471,7 +471,7 @@ async function submitServiceIcon(sec, rowNumber) {
 
 function modalEditProvider() {
   openModal(t('newProvider'), `
-    <form onsubmit="event.preventDefault(); submitProviderEdit();">
+    <form data-submit-call="submitProviderEdit">
       <label for="m-prv-servei">${t('colService')}</label><input id="m-prv-servei" required>
       <label>${escapeHtml(t('iconLabel'))}</label>
       ${buildIconPickerHtml_('m-prv-icon', '')}
@@ -479,7 +479,7 @@ function modalEditProvider() {
       <label for="m-prv-tel">${t('phone')}</label><input id="m-prv-tel" type="tel">
       <label for="m-prv-notes">${t('colNotes')}</label><input id="m-prv-notes">
       <div style="display:flex;gap:8px;justify-content:flex-end;">
-        <button type="button" class="btn" onclick="closeModal()">${t('cancel')}</button>
+        <button type="button" class="btn" data-call="closeModal">${t('cancel')}</button>
         <button type="submit" class="btn btn-primary">${t('save')}</button>
       </div>
     </form>`);
