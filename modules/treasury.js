@@ -169,7 +169,7 @@ function renderTreasury_(res) {
   document.getElementById('main-content').innerHTML = `
     ${toolbarHtml_(t('navTreasury'))}
     ${subTabsHtml}
-    ${res.isBoard ? `<div class="card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><input type="file" id="csv-file-input" accept=".csv" aria-label="CSV CaixaBankNow" style="width:auto;margin:0;"><button type="button" class="btn btn-primary" onclick="uploadBankCsv(this)">${icon('upload')} ${t('importCsv')}</button></div>` : ''}
+    ${res.isBoard ? `<div class="card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><input type="file" id="csv-file-input" accept=".csv,.xls,.xlsx" aria-label="CaixaBank" style="width:auto;margin:0;"><button type="button" class="btn btn-primary" onclick="uploadBankCsv(this)">${icon('upload')} ${t('importCsv')}</button></div>` : ''}
 
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap;">
       <label for="tr-year-sel" style="margin:0;">${t('yearLabel')}</label>
@@ -1161,18 +1161,30 @@ function uploadBankCsv(btn) {
   if (!input.files || !input.files[0]) return showToast(t('selectCsvFirst'), 'error');
   const file = input.files[0];
   if (file.size > 5 * 1024 * 1024) {
-    return showToast('El fitxer CSV supera el límit de 5 MB.', 'error');
+    return showToast('El fitxer supera el límit de 5 MB.', 'error');
+  }
+  const isExcel = /\.xlsx?$/i.test(file.name);
+  if (isExcel && typeof XLSX === 'undefined') {
+    return showToast('No s\'ha pogut carregar el lector d\'Excel. Recarrega la pàgina.', 'error');
   }
   if (btn) btn.disabled = true;
   showToast(t('loading'));
   const reader = new FileReader();
   reader.onerror = function() {
     if (btn) btn.disabled = false;
-    showToast('Error llegint el fitxer CSV.', 'error');
+    showToast('Error llegint el fitxer.', 'error');
   };
   reader.onload = async function(e) {
     try {
-      const res = await callApi('importCaixaBankCsvText', window.STATE.token, e.target.result);
+      let res;
+      if (isExcel) {
+        const wb = XLSX.read(e.target.result, { type: 'array' });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' });
+        res = await callApi('importCaixaBankExcelRows', window.STATE.token, rows);
+      } else {
+        res = await callApi('importCaixaBankCsvText', window.STATE.token, e.target.result);
+      }
       showToast(t('importedSummary').replace('{ins}', res.inserted).replace('{dup}', res.duplicates || 0), 'ok');
       invalidateCaches_(['dashboard']);
       navigate('treasury', true);
@@ -1181,7 +1193,7 @@ function uploadBankCsv(btn) {
       onGasError(err);
     }
   };
-  reader.readAsText(file, 'UTF-8');
+  if (isExcel) reader.readAsArrayBuffer(file); else reader.readAsText(file, 'UTF-8');
 }
 
 async function syncBankFolder(btn) {

@@ -302,6 +302,42 @@ async function sha256Hex(text) {
   return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
+async function importBankMovements_(items) {
+  const sb = getSupabase();
+  const rowMap = new Map();
+  for (const it of items) {
+    const concepte = it.concepte;
+    const dmy = String(it.data).match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+    const dataIso = dmy ? `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}` : it.data;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dataIso)) continue;
+    if (!concepte) continue;
+    const imp = it.imp;
+    const sal = it.sal;
+    const idHash = await sha256Hex(`${dataIso}|${concepte}|${imp}|${sal}`);
+    if (!rowMap.has(idHash)) {
+      rowMap.set(idHash, {
+        id_hash: idHash,
+        data: dataIso,
+        concepte,
+        import: imp,
+        saldo: sal,
+        tipus: imp >= 0 ? 'Ingrés' : 'Despesa',
+        categoria: autoCategorizeMovement(concepte, imp),
+        estat_conciliacio: 'Pendent de revisar',
+        referencia_pis_factura: ''
+      });
+    }
+  }
+  const rows = Array.from(rowMap.values());
+  if (rows.length === 0) return { ok: true, inserted: 0, duplicates: 0 };
+  const { data, error } = await sb.from('moviments_banc').upsert(rows, { onConflict: 'id_hash', ignoreDuplicates: true }).select('id_hash');
+  if (error) throw new Error(error.message);
+  const inserted = (data || []).length;
+  const duplicates = Math.max(0, rows.length - inserted);
+  return { ok: true, inserted, duplicates };
+}
+
+
 function computeDerramaPaymentStatus(assignat, pagat, explicit) {
   if (explicit === 'Exempt') return 'Exempt';
   const a = Number(assignat) || 0;
@@ -924,7 +960,6 @@ const SUPABASE_ACTIONS = {
   },
 
   async importCaixaBankCsvText(_token, csvText) {
-    const sb = getSupabase();
     const clean = String(csvText || '').replace(/^\uFEFF/, '');
     const lines = clean.split(/\r?\n/).filter(l => l.trim().length > 0);
     if (lines.length < 4) throw new Error('El fitxer CSV no té prou files o no té el format de CaixaBankNow.');
@@ -936,41 +971,61 @@ const SUPABASE_ACTIONS = {
         break;
       }
     }
-    const rowMap = new Map();
+    const stripQuotes = (s) => String(s || '').trim().replace(/^"(.*)"$/, '$1').replace(/""/g, '"').trim();
+    const items = [];
     for (let i = startIdx; i < lines.length; i++) {
       const cols = lines[i].split(';');
       if (cols.length < 4) continue;
-      const stripQuotes = (s) => String(s || '').trim().replace(/^"(.*)"$/, '$1').replace(/""/g, '"').trim();
-      const concepte = stripQuotes(cols[0]);
-      const fechaRaw = stripQuotes(cols[1]);
-      const dmy = fechaRaw.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
-      const dataIso = dmy ? `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}` : fechaRaw;
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(dataIso)) continue;
-      const imp = parseEuropeanNumber(cols[2]);
-      const sal = parseEuropeanNumber(cols[3]);
-      if (!concepte) continue;
-      const idHash = await sha256Hex(`${dataIso}|${concepte}|${imp}|${sal}`);
-      if (!rowMap.has(idHash)) {
-        rowMap.set(idHash, {
-          id_hash: idHash,
-          data: dataIso,
-          concepte,
-          import: imp,
-          saldo: sal,
-          tipus: imp >= 0 ? 'Ingrés' : 'Despesa',
-          categoria: autoCategorizeMovement(concepte, imp),
-          estat_conciliacio: 'Pendent de revisar',
-          referencia_pis_factura: ''
-        });
-      }
+      items.push({
+        concepte: stripQuotes(cols[0]),
+        data: stripQuotes(cols[1]),
+        imp: parseEuropeanNumber(cols[2]),
+        sal: parseEuropeanNumber(cols[3])
+      });
     }
-    const rows = Array.from(rowMap.values());
-    if (rows.length === 0) return { ok: true, inserted: 0, duplicates: 0 };
-    const { data, error } = await sb.from('moviments_banc').upsert(rows, { onConflict: 'id_hash', ignoreDuplicates: true }).select('id_hash');
-    if (error) throw new Error(error.message);
-    const inserted = (data || []).length;
-    const duplicates = Math.max(0, rows.length - inserted);
-    return { ok: true, inserted, duplicates };
+    return importBankMovements_(items);
+  },
+
+  // Extracto en Excel (.xls/.xlsx) de CaixaBank: la pantalla lo lee con SheetJS
+  // y envía las filas tal cual (array de arrays). Columnas: Fecha, Fecha valor,
+  // Movimiento, Más datos, Importe, Saldo.
+  async importCaixaBankExcelRows(_token, rows) {
+    if (!Array.isArray(rows)) throw new Error('El fitxer Excel no té el format de CaixaBank.');
+    const norm = (v) => String(v == null ? '' : v).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    let hdr = -1;
+    for (let i = 0; i < Math.min(rows.length, 15); i++) {
+      const r = (rows[i] || []).map(norm);
+      if (r.includes('fecha') && r.includes('importe') && r.includes('saldo')) { hdr = i; break; }
+    }
+    if (hdr < 0) throw new Error('El fitxer Excel no té el format de CaixaBank (falten les columnes Fecha, Importe i Saldo).');
+    const head = rows[hdr].map(norm);
+    const iFecha = head.indexOf('fecha');
+    const iMov = head.indexOf('movimiento');
+    const iMas = head.findIndex(h => h === 'mas datos');
+    const iImp = head.indexOf('importe');
+    const iSal = head.indexOf('saldo');
+    const toNum = (v) => typeof v === 'number' ? v : parseEuropeanNumber(v);
+    const items = [];
+    for (let i = hdr + 1; i < rows.length; i++) {
+      const r = rows[i] || [];
+      const f = r[iFecha];
+      let data = '';
+      if (typeof f === 'number' && isFinite(f)) {
+        // Número de serie de Excel (días desde 1899-12-30)
+        data = new Date(Math.round((f - 25569) * 86400000)).toISOString().slice(0, 10);
+      } else {
+        data = String(f == null ? '' : f).trim();
+      }
+      const mov = String(r[iMov] == null ? '' : r[iMov]).trim();
+      const mas = iMas >= 0 ? String(r[iMas] == null ? '' : r[iMas]).trim() : '';
+      items.push({
+        concepte: mas ? `${mov} - ${mas}` : mov,
+        data,
+        imp: toNum(r[iImp]),
+        sal: toNum(r[iSal])
+      });
+    }
+    return importBankMovements_(items);
   },
 
   async processPendingBankFolder() {
@@ -2197,6 +2252,7 @@ const ACTION_DRIVE_SCOPES = {
   updateQuotaCell: ['tresoreria'],
   updateQuotaColumnBatch: ['tresoreria'],
   importCaixaBankCsvText: ['tresoreria'],
+  importCaixaBankExcelRows: ['tresoreria'],
   updateBankMovement: ['tresoreria'],
   saveDerrama: ['tresoreria'],
   deleteDerrama: ['tresoreria'],
