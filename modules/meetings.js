@@ -208,6 +208,10 @@ function initMeetingsDragDrop_() {
 }
 
 function renderMeetings_(res) {
+  if (window._mobileMeeting) {
+    if (window._mobileMeeting.live) renderMeetingMobile_(); else mmReload_();
+    return;
+  }
   if (window._activeMeetingRoomId) {
     const target = (res.reunions || []).find(r => r.idReunio === window._activeMeetingRoomId);
     if (target) {
@@ -314,7 +318,7 @@ function renderMeetings_(res) {
     } else if (stage === 1) {
       text = inProgress ? t('nextStepInProgress') : t('nextStepCalled');
       btn = inProgress
-        ? `<button type="button" class="btn btn-sm btn-primary" data-action="open-meeting-room" data-reunio="${id}">${icon('meetings')} ${escapeHtml(t('continueMeetingBtn'))}</button>`
+        ? `<span style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="btn btn-sm btn-primary" data-action="mm-open" data-reunio="${id}">${icon('phone')} ${escapeHtml(t('mmOpenBtn'))}</button><button type="button" class="btn btn-sm" data-action="open-meeting-room" data-reunio="${id}">${icon('meetings')} ${escapeHtml(t('continueMeetingBtn'))}</button></span>`
         : `<button type="button" class="btn btn-sm btn-primary" data-action="start-meeting" data-reunio="${id}">${icon('meetings')} ${escapeHtml(t('startMeetingBtn'))}</button>`;
     } else if (stage === 2) {
       text = t('nextStepActaDraft');

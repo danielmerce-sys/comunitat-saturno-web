@@ -1159,3 +1159,53 @@ tr.drag-row-over-bottom td { box-shadow: inset 0 -2px 0 0 var(--primary); }
   white-space: nowrap;
   border: 0;
 }
+
+/* ===== Mode reunió (mòbil) ===== */
+.mm { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+.mm-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.mm-top-right { display: flex; align-items: center; gap: 8px; }
+.mm-saved { font-size: 12px; font-weight: 600; color: var(--success); }
+.mm-saved.is-saving { color: var(--muted); }
+.mm-meta { font-size: 13px; color: var(--muted); margin: 0; }
+.mm-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.mm-step { min-height: 44px; border-radius: 22px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
+.mm-step.is-on { background: var(--primary-container); color: var(--on-primary-container); border-color: transparent; font-weight: 600; }
+.mm-h { margin: 4px 0 0; font-size: 20px; line-height: 1.25; }
+.mm-h3 { margin: 8px 0 0; font-size: 15px; }
+.mm-desc { margin: 0; font-size: 14px; color: var(--muted); }
+.mm-hint { margin: 0; font-size: 13px; color: var(--muted); }
+.mm-warn { margin: 0; font-size: 13px; padding: 10px 12px; border-radius: 12px; background: var(--warning-bg); color: var(--warning); }
+.mm-stats, .mm-totals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.mm-totals { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mm-stat, .mm-total { background: var(--primary-container); color: var(--on-primary-container); border-radius: 12px; padding: 8px 10px; display: flex; flex-direction: column; }
+.mm-stat strong { font-size: 20px; }
+.mm-total { background: var(--surface-low); color: var(--text); }
+.mm-total strong { font-size: 16px; }
+.mm-total.is-favor { background: var(--success-bg); color: var(--success); }
+.mm-total.is-contra { background: var(--danger-bg); color: var(--danger); }
+.mm-stat span, .mm-total span { font-size: 12px; }
+.mm-list { display: flex; flex-direction: column; gap: 8px; }
+.mm-row { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+.mm-row-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mm-pis { font-weight: 700; font-size: 15px; min-width: 56px; }
+.mm-nom { font-size: 13px; color: var(--muted); flex: 1; }
+.mm-row-vote { flex-direction: row; align-items: center; gap: 8px; }
+.mm-row-vote .mm-segs { flex: 1; }
+.mm-novote { flex: 1; font-size: 13px; color: var(--danger); }
+.mm-segs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.mm-segs-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mm-seg { min-height: 44px; border-radius: 22px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; padding: 0 6px; }
+.mm-seg.is-on { background: var(--primary); color: var(--on-primary); border-color: var(--primary); font-weight: 600; }
+.mm-seg.is-favor.is-on { background: var(--success); border-color: var(--success); color: #fff; }
+.mm-seg.is-contra.is-on { background: var(--danger); border-color: var(--danger); color: #fff; }
+.mm-seg.is-abst.is-on { background: var(--muted); border-color: var(--muted); color: var(--surface); }
+.mm-rep-label { font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+.mm-rep { margin: 0; min-height: 40px; }
+.mm-voters { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.mm-sum-row { text-align: left; font: inherit; color: var(--text); cursor: pointer; display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; }
+.mm-sum-title { font-weight: 600; font-size: 15px; }
+.mm-sum-votes { grid-column: 1 / -1; font-size: 13px; color: var(--muted); }
+.mm-foot { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.mm-foot-2 { flex-direction: row; }
+.mm-foot-2 .mm-big { flex: 1; }
+.mm-big { min-height: 48px; font-size: 15px; justify-content: center; }

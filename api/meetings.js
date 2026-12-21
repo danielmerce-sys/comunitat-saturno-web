@@ -447,6 +447,26 @@ Object.assign(SUPABASE_ACTIONS, {
     const deferredPts = (m.punts || []).filter(p => p.decisio === 'Ajornat');
     const infoPts = (m.punts || []).filter(p => p.decisio !== 'Aprovat' && p.decisio !== 'No aprovat' && p.decisio !== 'Ajornat');
 
+    // Vots d'un punt. Si hi ha el vot de cada pis (modo reunión) i quadra amb els totals, es posen els pisos
+    // i el percentatge amb les quotes reals; si no, com abans (cada vot = 10 %).
+    const votesLineHtml_ = (p) => {
+      if (p.votsFavor == null && p.votsContra == null && p.abstencions == null) return '';
+      const det = p.votsDetall || {};
+      const pisosOf = (v) => Object.keys(det).filter(k => det[k] === v).sort();
+      const fav = pisosOf('Favor'), con = pisosOf('Contra'), abs = pisosOf('Abstencio');
+      const matches = Object.keys(det).length > 0 && fav.length === (p.votsFavor ?? 0) && con.length === (p.votsContra ?? 0) && abs.length === (p.abstencions ?? 0);
+      const pct = (list, n) => matches
+        ? formatQuota_(list.reduce((acc, pis) => acc + (quotaByPis_[pis] != null ? quotaByPis_[pis] : 10), 0))
+        : String((n ?? 0) * 10);
+      const line = `Vots: A favor ${p.votsFavor ?? 0} (${pct(fav, p.votsFavor)}% de les quotes) · En contra ${p.votsContra ?? 0} (${pct(con, p.votsContra)}%) · Abstencions ${p.abstencions ?? 0} (${pct(abs, p.abstencions)}%)`;
+      const who = matches ? [
+        fav.length ? `A favor: ${fav.join(', ')}` : '',
+        con.length ? `En contra: ${con.join(', ')}` : '',
+        abs.length ? `Abstenció: ${abs.join(', ')}` : ''
+      ].filter(Boolean).join(' · ') : '';
+      return `<p style="margin:4px 0;font-size:12px;color:#475569;">${escapeHtml(line)}${who ? `<br>Pisos — ${escapeHtml(who)}` : ''}</p>`;
+    };
+
     const renderPtsSection = (title, list, emptyMsg) => {
       if (!list.length) return `<h3>${escapeHtml(title)} (0)</h3><p style="color:#64748b;"><em>${escapeHtml(emptyMsg)}</em></p>`;
       return `<h3>${escapeHtml(title)} (${list.length})</h3>` + list.map(p => `
@@ -454,7 +474,7 @@ Object.assign(SUPABASE_ACTIONS, {
           <strong>${p.ordre}. ${escapeHtml(p.titol)}</strong>${p.afegitEnReunio ? ' <span style="font-size:11px;color:#0f766e;">(Punt afegit a la reunió)</span>' : ''}
           ${p.descripcio ? `<p style="margin:4px 0;color:#475569;">${escapeHtml(p.descripcio)}</p>` : ''}
           ${p.detallAcord ? `<p style="margin:4px 0;"><strong>Acord / Resolució:</strong> ${escapeHtml(p.detallAcord)}</p>` : ''}
-          ${(p.votsFavor != null || p.votsContra != null || p.abstencions != null) ? `<p style="margin:4px 0;font-size:12px;color:#475569;">Vots: A favor ${p.votsFavor ?? 0} (${(p.votsFavor ?? 0) * 10}% de les quotes) · En contra ${p.votsContra ?? 0} (${(p.votsContra ?? 0) * 10}%) · Abstencions ${p.abstencions ?? 0} (${(p.abstencions ?? 0) * 10}%)</p>` : ''}
+          ${votesLineHtml_(p)}
           ${(p.responsable || p.dataLimit) ? `<p style="margin:4px 0;font-size:12px;color:#475569;">${p.responsable ? `Responsable: ${escapeHtml(p.responsable)}` : ''}${p.dataLimit ? ` · Data límit: ${escapeHtml(p.dataLimit)}` : ''}</p>` : ''}
         </div>`).join('');
     };
@@ -559,6 +579,59 @@ Object.assign(SUPABASE_ACTIONS, {
       approveImmediately: true,
       sendEmail: Boolean(sendEmail)
     });
+  },
+
+  // Modo reunión (móvil): lectura ligera (sin Drive) y cambios piso a piso guardados al momento.
+  async getMeetingRoomLive(_token, idReunio) {
+    const sb = getSupabase();
+    const [reuns, punts, owners] = await Promise.all([
+      sb.from('reunions').select('id_reunio,data,hora,lloc,tipus,estat,assistents_detall').eq('id_reunio', idReunio).then(r => must(r, 'reunions')),
+      sb.from('punts_reunio').select('*').eq('id_reunio', idReunio).order('ordre', { ascending: true }).then(r => must(r, 'punts_reunio')),
+      sb.from('propietaris').select('pis,nom,cognoms,actiu,al_corrent,quota_participacio').eq('actiu', true).order('pis').then(r => must(r, 'propietaris'))
+    ]);
+    const r = (reuns || []).find(x => x.id_reunio === idReunio);
+    if (!r) throw new Error('MEETING_NOT_FOUND');
+    return {
+      ok: true,
+      meeting: {
+        idReunio: r.id_reunio,
+        data: r.data,
+        hora: r.hora,
+        lloc: r.lloc,
+        tipus: r.tipus,
+        estat: r.estat,
+        assistentsDetall: Array.isArray(r.assistents_detall) ? r.assistents_detall : [],
+        punts: (punts || []).filter(p => p.id_reunio === idReunio).map(p => mapMeetingPoint_(p))
+      },
+      owners: (owners || []).map(o => ({
+        pis: o.pis,
+        nom: [o.nom, o.cognoms].filter(Boolean).join(' ').trim(),
+        alCorrent: o.al_corrent !== false,
+        quota: o.quota_participacio != null ? Number(o.quota_participacio) : 10
+      }))
+    };
+  },
+
+  async roomSetAttendance(_token, payload) {
+    const { data, error } = await getSupabase().rpc('fl_room_set_attendance', {
+      p_reunio: payload.idReunio, p_pis: payload.pis, p_estat: payload.estat, p_rep: payload.representatPer || ''
+    });
+    if (error) throw new Error(error.message);
+    return { ok: true, assistentsDetall: Array.isArray(data) ? data : [] };
+  },
+
+  async roomSetVote(_token, payload) {
+    const { data, error } = await getSupabase().rpc('fl_room_set_vote', {
+      p_punt: payload.idPunt, p_pis: payload.pis, p_vot: payload.vot || null
+    });
+    if (error) throw new Error(error.message);
+    return Object.assign({ ok: true }, data || {});
+  },
+
+  async roomSetDecision(_token, payload) {
+    const { error } = await getSupabase().rpc('fl_room_set_decision', { p_punt: payload.idPunt, p_decisio: payload.decisio });
+    if (error) throw new Error(error.message);
+    return { ok: true };
   },
 
   async activateMeeting(_token, idReunio) {

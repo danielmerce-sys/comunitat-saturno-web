@@ -395,6 +395,7 @@ function mapMeetingPoint_(p, docsList) {
     votsFavor: p.vots_favor,
     votsContra: p.vots_contra,
     abstencions: p.abstencions,
+    votsDetall: (p.vots_detall && typeof p.vots_detall === 'object' && !Array.isArray(p.vots_detall)) ? p.vots_detall : {},
     docs: ptDocs.map(d => ({
       idRelacio: d.id_relacio,
       tipusEntitat: d.tipus_entitat,
