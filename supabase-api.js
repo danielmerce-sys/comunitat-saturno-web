@@ -328,12 +328,20 @@ async function importBankMovements_(items) {
       });
     }
   }
-  const rows = Array.from(rowMap.values());
+  let rows = Array.from(rowMap.values());
   if (rows.length === 0) return { ok: true, inserted: 0, duplicates: 0 };
+  // Evita duplicats entre formats (CSV antic / Excel): mateixa data, import i saldo = mateix moviment.
+  const dates = rows.map(r => r.data).sort();
+  const { data: existing, error: exErr } = await sb.from('moviments_banc').select('data,import,saldo').gte('data', dates[0]).lte('data', dates[dates.length - 1]);
+  if (exErr) throw new Error(exErr.message);
+  const seen = new Set((existing || []).map(e => `${e.data}|${Number(e.import)}|${Number(e.saldo)}`));
+  const total = rows.length;
+  rows = rows.filter(r => !seen.has(`${r.data}|${Number(r.import)}|${Number(r.saldo)}`));
+  if (rows.length === 0) return { ok: true, inserted: 0, duplicates: total };
   const { data, error } = await sb.from('moviments_banc').upsert(rows, { onConflict: 'id_hash', ignoreDuplicates: true }).select('id_hash');
   if (error) throw new Error(error.message);
   const inserted = (data || []).length;
-  const duplicates = Math.max(0, rows.length - inserted);
+  const duplicates = Math.max(0, total - inserted);
   return { ok: true, inserted, duplicates };
 }
 
@@ -1001,7 +1009,6 @@ const SUPABASE_ACTIONS = {
     const head = rows[hdr].map(norm);
     const iFecha = head.indexOf('fecha');
     const iMov = head.indexOf('movimiento');
-    const iMas = head.findIndex(h => h === 'mas datos');
     const iImp = head.indexOf('importe');
     const iSal = head.indexOf('saldo');
     const toNum = (v) => typeof v === 'number' ? v : parseEuropeanNumber(v);
@@ -1017,9 +1024,8 @@ const SUPABASE_ACTIONS = {
         data = String(f == null ? '' : f).trim();
       }
       const mov = String(r[iMov] == null ? '' : r[iMov]).trim();
-      const mas = iMas >= 0 ? String(r[iMas] == null ? '' : r[iMas]).trim() : '';
       items.push({
-        concepte: mas ? `${mov} - ${mas}` : mov,
+        concepte: mov,
         data,
         imp: toNum(r[iImp]),
         sal: toNum(r[iSal])
