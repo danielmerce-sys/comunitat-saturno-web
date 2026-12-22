@@ -742,7 +742,8 @@ input[type="file"] { max-width: 100%; }
   .topbar-right { gap: 6px; }
 }
 @media (max-width: 600px) {
-  .table-wrap table.mobile-cards { min-width: 0; }
+  /* display:block: si no, la taula s'eixampla fins al text més llarg (p. ex. el detall d'un tema) i surt de la pantalla */
+  .table-wrap table.mobile-cards { min-width: 0; display: block; width: 100%; }
   .table-wrap table.mobile-cards thead { display: none; }
   .table-wrap table.mobile-cards tbody,
   .table-wrap table.mobile-cards tr { display: block; width: 100%; }
@@ -773,7 +774,7 @@ input[type="file"] { max-width: 100%; }
   }
   .table-wrap table.mobile-cards td[data-label=""]::before { display: none; }
   .table-wrap table.mobile-cards td > * { min-width: 0; }
-  .table-wrap table.mobile-cards td.cell-wrap { overflow-wrap: anywhere; }
+  .table-wrap table.mobile-cards td { overflow-wrap: anywhere; }
   .table-wrap table.mobile-cards .row-actions { width: 100%; }
   table.admin-table .cell-wrap { min-width: 0; }
   /* Menú de perfil: a tota l'amplada sota la barra, sense sortir de pantalla */
