@@ -703,8 +703,24 @@ Object.assign(SUPABASE_ACTIONS, {
   },
 
   async deleteMeeting(_token, idReunio) {
-    const { error } = await getSupabase().from('reunions').delete().eq('id_reunio', idReunio);
+    const sb = getSupabase();
+    // Abans d'esborrar: quins temes i punts té, per no deixar restes (temes «Assignat» sense reunió, enllaços a documents).
+    const { data: pts, error: pErr } = await sb.from('punts_reunio').select('id_punt,origen_tema_id,tema_id').eq('id_reunio', idReunio);
+    if (pErr) throw new Error(pErr.message);
+    const { error } = await sb.from('reunions').delete().eq('id_reunio', idReunio);
     if (error) throw new Error(error.message);
+    const topicIds = [...new Set((pts || []).map(p => p.tema_id || p.origen_tema_id).filter(Boolean))];
+    const pointIds = (pts || []).map(p => p.id_punt);
+    const cleanups = [
+      sb.from('actuacions_documents').delete().eq('tipus_entitat', 'Reunio').eq('id_entitat', idReunio)
+    ];
+    if (pointIds.length) cleanups.push(sb.from('actuacions_documents').delete().eq('tipus_entitat', 'Punt_Reunio').in('id_entitat', pointIds));
+    // La reunió ja no existeix: els seus temes tornen a «Obert» per a una altra convocatòria.
+    if (topicIds.length) cleanups.push(sb.from('temes_pendents').update({ estat: 'Obert', reunio_id: null }).in('id', topicIds).in('estat', ['Seleccionat', 'Assignat', 'Resolt']));
+    const results = await Promise.all(cleanups);
+    const failed = results.find(r => r.error);
+    if (failed) throw new Error(failed.error.message);
+    _driveDocsCache = null;
     return { ok: true };
   },
 
