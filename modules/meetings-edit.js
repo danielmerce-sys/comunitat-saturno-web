@@ -64,6 +64,8 @@ function modalEditTopic(idOrRow, source) {
           </select>
         </div>
       </div>
+      <label class="check-row"><input type="checkbox" id="m-tpe-fix" ${tp.fix ? 'checked' : ''}><span>${escapeHtml(t('topicFixLabel'))}</span></label>
+      <p style="margin:0 0 10px 26px;font-size:12px;color:var(--muted);">${escapeHtml(t('topicFixHint'))}</p>
       <div style="display:flex;gap:8px;justify-content:flex-end;">
         <button type="button" class="btn" data-call="closeModal">${escapeHtml(t('cancel'))}</button>
         <button type="submit" class="btn btn-primary">${escapeHtml(t('save'))}</button>
@@ -82,7 +84,8 @@ async function submitEditTopic(idOrRow, source) {
     detall: document.getElementById('m-tpe-detall').value,
     proposatPer: document.getElementById('m-tpe-prop').value,
     estat: document.getElementById('m-tpe-est').value,
-    prioritat: document.getElementById('m-tpe-pri').value
+    prioritat: document.getElementById('m-tpe-pri').value,
+    fix: document.getElementById('m-tpe-fix').checked
   };
   setModalBusy(true);
   try {
@@ -315,16 +318,17 @@ function modalNewMeeting(preselectedIds) {
         <div style="margin:6px 0 12px;">
           <label>${escapeHtml(t('importOpenTopics'))}</label>
           ${availableTopics.map(tp => {
-            const checked = hasExplicit && preselectedIds.includes(tp.id);
+            // Els temes fixos (p. ex. «Precs i preguntes») surten marcats a totes les convocatòries.
+            const checked = hasExplicit ? preselectedIds.includes(tp.id) : Boolean(tp.fix);
             return `
               <label class="check-row">
-                <input type="checkbox" class="m-mt-topic-cb" value="${escapeHtml(tp.id)}" data-title="${escapeHtml(tp.titol)}" data-desc="${escapeHtml(tp.detall)}" ${checked ? 'checked' : ''}>
-                <span>${escapeHtml(tp.titol)} <span style="font-size:11px;color:var(--muted);">(${escapeHtml(tVal(tp.estat))})</span></span>
+                <input type="checkbox" class="m-mt-topic-cb" value="${escapeHtml(tp.id)}" data-title="${escapeHtml(tp.titol)}" data-desc="${escapeHtml(tp.detall)}" data-fix="${tp.fix ? '1' : ''}" ${checked ? 'checked' : ''}>
+                <span>${escapeHtml(tp.titol)}${tp.fix ? ` <span class="badge badge-info">${escapeHtml(t('topicFixBadge'))}</span>` : ''} <span style="font-size:11px;color:var(--muted);">(${escapeHtml(tVal(tp.estat))})</span></span>
               </label>`;
           }).join('')}
         </div>` : ''}
       <label for="m-mt-ordre">${escapeHtml(t('agendaLabel'))}</label>
-      <textarea id="m-mt-ordre" rows="4">Lectura i aprovació de l'acta anterior\nEstat de comptes i tresoreria\nPrecs i preguntes</textarea>
+      <textarea id="m-mt-ordre" rows="3" placeholder="${escapeHtml(t('agendaExtraPlaceholder'))}"></textarea>
       <div style="display:flex;gap:8px;justify-content:flex-end;">
         <button type="button" class="btn" data-call="closeModal">${escapeHtml(t('cancel'))}</button>
         <button type="submit" class="btn btn-primary">${escapeHtml(t('save'))}</button>
@@ -339,7 +343,7 @@ async function submitNewMeeting() {
       origenTemaId: cb.value,
       titol: cb.getAttribute('data-title'),
       descripcio: cb.getAttribute('data-desc') || '',
-      requereixActuacio: true
+      requereixActuacio: cb.getAttribute('data-fix') !== '1'
     });
   });
   const lines = document.getElementById('m-mt-ordre').value.split('\n').map(l => l.trim()).filter(Boolean);

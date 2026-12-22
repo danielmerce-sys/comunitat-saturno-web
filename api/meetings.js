@@ -107,7 +107,9 @@ Object.assign(SUPABASE_ACTIONS, {
           estat: t.estat,
           motiuDescart: t.motiu_descart || '',
           prioritat: t.prioritat,
-          idReunio: linkedMt ? linkedMt.idReunio : '',
+          fix: Boolean(t.fix),
+          // Un tema fix surt a totes les reunions: no s'enllaça a cap reunió concreta.
+          idReunio: linkedMt && !t.fix ? linkedMt.idReunio : '',
           decisioReunio: linkedMt ? linkedMt.decisio : '',
           docs: tDocs.map(d => ({
             idRelacio: d.id_relacio,
@@ -730,7 +732,8 @@ Object.assign(SUPABASE_ACTIONS, {
       detall: payload.detall || '',
       proposat_per: payload.proposatPer || `${prof.pis} (${prof.nom})`,
       estat: payload.estat || 'Obert',
-      prioritat: payload.prioritat || 'Mitjana'
+      prioritat: payload.prioritat || 'Mitjana',
+      ...(payload.fix !== undefined ? { fix: Boolean(payload.fix) } : {})
     }, { onConflict: 'id' });
     if (error) throw new Error(error.message);
     return { ok: true, id };
