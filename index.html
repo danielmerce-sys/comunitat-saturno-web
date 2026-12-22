@@ -36,22 +36,22 @@
         <label id="lbl-email" for="login-email">Correu electrònic</label>
         <input type="email" id="login-email" autocomplete="username" required placeholder="nom@exemple.com">
 
-        <div id="login-pin-group" class="hidden">
-          <label id="lbl-pin" for="login-pin">Codi temporal de 6 dígits</label>
+        <div id="login-pin-group">
+          <label id="lbl-pin" for="login-pin">Contrasenya</label>
           <div class="input-pass-wrap">
-            <input type="password" id="login-pin" autocomplete="one-time-code" placeholder="••••••••••">
+            <input type="password" id="login-pin" autocomplete="current-password" placeholder="••••••••••">
             <button type="button" class="toggle-pass" id="btn-toggle-login-pin" data-call="togglePinVisibility" data-args='["login-pin","$el"]' aria-label="Mostrar o ocultar contrasenya"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg></button>
           </div>
         </div>
 
         <div class="btn-stack">
           <button type="submit" class="btn btn-primary" id="btn-login">Entrar</button>
-          <button type="button" class="btn btn-primary" id="btn-send-code" data-call="doRequestCode">Envia'm un codi per correu</button>
-          <button type="button" class="btn btn-sm" id="btn-login-mode" data-call="toggleLoginMode">Ja tinc contrasenya</button>
+          <button type="button" class="btn btn-primary hidden" id="btn-send-code" data-call="doRequestCode">Envia'm un codi per correu</button>
+          <button type="button" class="btn btn-sm" id="btn-login-mode" data-call="toggleLoginMode">Primer cop o has oblidat la contrasenya? Envia'm un codi</button>
         </div>
       </form>
 
-      <p id="lbl-login-hint" class="login-hint">Escriu el teu correu i t'enviarem un codi de 6 dígits.</p>
+      <p id="lbl-login-hint" class="login-hint">Entra amb el teu correu i la teva contrasenya.</p>
       <p id="login-msg" class="form-msg" role="alert" aria-live="polite"></p>
     </section>
   </main>
@@ -139,13 +139,13 @@
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script src="vendor/supabase-js-2.49.1/supabase.js" integrity="sha384-tuevtT+97g9yLeuT/m52ejUJbc0hzsN6MPLiQEccySreiGjrcgk2tMBJR7/l6HGM"></script>
-  <script src="i18n.js?v=20261222e"></script>
+  <script src="i18n.js?v=20261222f"></script>
   <script src="supabase-api.js?v=20261221m"></script>
   <script src="api/treasury.js?v=20261221g"></script>
   <script src="api/meetings.js?v=20261222e"></script>
   <script src="api/works.js?v=20261221g"></script>
   <script src="api/admin.js?v=20261221g"></script>
-  <script src="app.js?v=20261221c"></script>
+  <script src="app.js?v=20261222a"></script>
   <script src="modules/dashboard.js?v=20261221c"></script>
   <script src="modules/myflat.js?v=20261221c"></script>
   <script src="modules/treasury.js?v=20261221f"></script>

@@ -665,10 +665,10 @@ function switchLoginLang(lang) {
   renderLoginMode_();
 }
 
-// Login en dos opcions clares: per defecte, codi per correu (email -> codi -> entrar);
-// l'altra, «Ja tinc contrasenya» (email + contrasenya). window._loginMode = 'code' | 'password'.
+// Login: per defecte correu + contrasenya directes; l'enllaç «Primer cop o has oblidat la contrasenya?»
+// passa al mode codi per correu. window._loginMode = 'password' | 'code'.
 function renderLoginMode_() {
-  const mode = window._loginMode === 'password' ? 'password' : 'code';
+  const mode = window._loginMode === 'code' ? 'code' : 'password';
   const sent = Boolean(window._otpRequested) && mode === 'code';
   const showPin = mode === 'password' || sent;
   const byId = (id) => document.getElementById(id);
@@ -696,20 +696,21 @@ function renderLoginMode_() {
 }
 
 function toggleLoginMode() {
-  window._loginMode = window._loginMode === 'password' ? 'code' : 'password';
+  window._loginMode = window._loginMode === 'code' ? 'password' : 'code';
   window._otpRequested = false;
   const pinInp = document.getElementById('login-pin');
   if (pinInp) pinInp.value = '';
   const msg = document.getElementById('login-msg');
   if (msg) { msg.textContent = ''; msg.style.fontWeight = ''; }
   renderLoginMode_();
-  const target = window._loginMode === 'password' ? pinInp : document.getElementById('login-email');
+  const emailInp = document.getElementById('login-email');
+  const target = (window._loginMode === 'password' && emailInp && emailInp.value) ? pinInp : emailInp;
   if (target) target.focus();
 }
 
 // Intro / botó «Entrar»: segons el pas, demana el codi o entra.
 function doLoginSubmit() {
-  const mode = window._loginMode === 'password' ? 'password' : 'code';
+  const mode = window._loginMode === 'code' ? 'code' : 'password';
   if (mode === 'code' && !window._otpRequested) return doRequestCode();
   return doLogin();
 }
@@ -779,6 +780,7 @@ async function doLogin() {
   } catch (err) {
     msg.style.color = 'var(--danger)';
     msg.textContent = tErr(err.message);
+    if (!window._otpRequested && window._loginMode !== 'code') msg.textContent += ' ' + t('loginWrongHint');
   } finally {
     setLoginBusy(false);
   }
@@ -798,7 +800,7 @@ function doLogout(reasonMsg) {
   closeModal();
   document.getElementById('app-view').classList.add('hidden');
   document.getElementById('login-view').classList.remove('hidden');
-  window._loginMode = 'code';
+  window._loginMode = 'password';
   const pinInp = document.getElementById('login-pin');
   if (pinInp) pinInp.value = '';
   renderLoginMode_();
@@ -1309,7 +1311,7 @@ function enhanceTables_(root) {
 })();
 
 (function initLoginMode_() {
-  const start = () => { window._loginMode = 'code'; renderLoginMode_(); };
+  const start = () => { window._loginMode = 'password'; renderLoginMode_(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();
 })();
