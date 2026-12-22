@@ -707,6 +707,16 @@ Object.assign(SUPABASE_ACTIONS, {
     // Abans d'esborrar: quins temes i punts té, per no deixar restes (temes «Assignat» sense reunió, enllaços a documents).
     const { data: pts, error: pErr } = await sb.from('punts_reunio').select('id_punt,origen_tema_id,tema_id').eq('id_reunio', idReunio);
     if (pErr) throw new Error(pErr.message);
+    // Primer la paperera de Drive (convocatòria i acta), mentre la reunió encara existeix i es pot comprovar que no està aprovada.
+    // Si Drive falla, la reunió s'esborra igualment i s'avisa.
+    let driveWarning = false;
+    try {
+      const res = await callSyncDriveEdge_({ action: 'trash_meeting_docs', idReunio });
+      driveWarning = !!(res && res.skipped);
+    } catch (e) {
+      if (String(e && e.message).includes('ACTA_LOCKED')) throw e;
+      driveWarning = true;
+    }
     const { error } = await sb.from('reunions').delete().eq('id_reunio', idReunio);
     if (error) throw new Error(error.message);
     const topicIds = [...new Set((pts || []).map(p => p.tema_id || p.origen_tema_id).filter(Boolean))];
@@ -721,7 +731,7 @@ Object.assign(SUPABASE_ACTIONS, {
     const failed = results.find(r => r.error);
     if (failed) throw new Error(failed.error.message);
     _driveDocsCache = null;
-    return { ok: true };
+    return { ok: true, driveWarning };
   },
 
   async saveMeetingsOrder(_token, order) {

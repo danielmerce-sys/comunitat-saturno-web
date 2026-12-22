@@ -186,8 +186,9 @@ function runDeleteMeeting(idReunio) {
       renderMeetings_(mt);
     }
     try {
-      await callApi('deleteMeeting', window.STATE.token, idReunio);
-      showToast(t('savedOk'), 'ok');
+      const res = await callApi('deleteMeeting', window.STATE.token, idReunio);
+      if (res && res.driveWarning) showToast(t('meetingDriveDocsLeft'), 'warn');
+      else showToast(t('savedOk'), 'ok');
       silentRefresh_('dashboard');
     } catch (err) { onGasError(err); }
   });
