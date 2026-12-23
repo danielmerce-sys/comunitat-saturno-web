@@ -245,6 +245,8 @@ function linkifyPhonesHtml_(val, withIcon = false) {
     const isDateLike = /^\d{1,2}[-.]\d{1,2}[-.]\d{2,4}$/.test(trimmed) || /^\d{4}[-.]\d{1,2}[-.]\d{1,2}$/.test(trimmed);
     const digits = trimmed.replace(/\D/g, '');
     if (nextChar === ':' || isDateLike || digits.length < 7 || digits.length > 15) continue;
+    // Una xifra llarga seguida (pòlissa, compte...) no és un telèfon, tret que el camp sigui de telèfon o porti prefix «+».
+    if (!withIcon && digits.length > 9 && !trimmed.startsWith('+') && !/[\s().-]/.test(trimmed)) continue;
     out += escapeHtml(s.slice(lastIdx, match.index));
     const telHref = (trimmed.startsWith('+') ? '+' : '') + digits;
     out += `<a href="tel:${escapeHtml(telHref)}">${withIcon ? icon('phone') + ' ' : ''}${escapeHtml(trimmed)}</a>`;
