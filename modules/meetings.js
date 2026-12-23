@@ -12,6 +12,7 @@ registerActions({
   'modal-send-convocatoria': (el) => modalSendConvocatoria(el.dataset.reunio, el.dataset.resend === 'true'),
   'reopen-convocatoria': (el) => runReopenConvocatoria(el, el.dataset.reunio),
   'open-meeting-room': (el) => openMeetingRoom(el.dataset.reunio),
+  'celebrate-meeting': (el) => celebrateMeeting(el.dataset.reunio),
   'start-meeting': (el) => runStartMeeting(el, el.dataset.reunio),
   'close-meeting': (el) => runCloseMeeting(el, el.dataset.reunio),
   'point-wont-do': (el) => modalWontDo(el.dataset.punt),
@@ -305,34 +306,36 @@ function renderMeetings_(res) {
     </div>`;
   };
 
-  // Text i botó del pas següent, segons on és la reunió (només per a la Junta).
-  const nextStepHtml_ = (r) => {
+  // Caixa «Estàs aquí»: on és la reunió i, per a la Junta, UNA sola acció principal.
+  const nextStepHtml_ = (r, moreHtml) => {
     const stage = meetingStage_(r.estat);
     const id = escapeHtml(r.idReunio);
+    let here = '';
     let text = '';
     let btn = '';
     const inProgress = r.estat === 'En_Curs';
     if (stage === 0) {
-      text = t('nextStepDraft');
-      btn = `<button type="button" class="btn btn-sm btn-primary" data-action="modal-send-convocatoria" data-reunio="${id}" data-resend="false">${icon('file')} ${escapeHtml(t('sendConvBtn'))}</button>`;
+      here = t('hereDraft'); text = t('nextStepDraft');
+      btn = `<button type="button" class="btn btn-primary btn-block" data-action="modal-send-convocatoria" data-reunio="${id}" data-resend="false">${icon('file')} ${escapeHtml(t('sendConvBtn'))}</button>`;
     } else if (stage === 1) {
+      here = inProgress ? t('hereInProgress') : t('hereCalled');
       text = inProgress ? t('nextStepInProgress') : t('nextStepCalled');
-      btn = inProgress
-        ? `<span style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="btn btn-sm btn-primary" data-action="mm-open" data-reunio="${id}">${icon('phone')} ${escapeHtml(t('mmOpenBtn'))}</button><button type="button" class="btn btn-sm" data-action="open-meeting-room" data-reunio="${id}">${icon('meetings')} ${escapeHtml(t('continueMeetingBtn'))}</button></span>`
-        : `<button type="button" class="btn btn-sm btn-primary" data-action="start-meeting" data-reunio="${id}">${icon('meetings')} ${escapeHtml(t('startMeetingBtn'))}</button>`;
+      btn = `<button type="button" class="btn btn-primary btn-block" data-action="${inProgress ? 'celebrate-meeting' : 'start-meeting'}" data-reunio="${id}">${icon('meetings')} ${escapeHtml(t('celebrateMeetingBtn'))}</button>`;
     } else if (stage === 2) {
-      text = t('nextStepActaDraft');
-      btn = `<button type="button" class="btn btn-sm btn-primary" data-action="approve-acta" data-reunio="${id}">${icon('lock')} ${escapeHtml(t('approveAndSendActaBtn'))}</button>`;
+      here = t('hereActaDraft'); text = t('nextStepActaDraft');
+      btn = `<button type="button" class="btn btn-primary btn-block" data-action="approve-acta" data-reunio="${id}">${icon('lock')} ${escapeHtml(t('approveAndSendActaBtn'))}</button>`;
     } else if (r.estat === 'Acta_Aprovada') {
-      text = t('nextStepClose');
-      btn = `<button type="button" class="btn btn-sm btn-primary" data-action="close-meeting" data-reunio="${id}">${icon('lock')} ${escapeHtml(t('closeMeetingBtn'))}</button>`;
+      here = t('hereActaApproved'); text = t('nextStepClose');
+      btn = `<button type="button" class="btn btn-primary btn-block" data-action="close-meeting" data-reunio="${id}">${icon('lock')} ${escapeHtml(t('closeMeetingBtn'))}</button>`;
     } else {
       return '';
     }
+    if (!res.isBoard) btn = '';
     return `
-      <div style="margin-top:12px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-low);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-        <div style="font-size:13px;"><strong>${escapeHtml(t('nextStepLabel'))}:</strong> ${escapeHtml(text)}</div>
+      <div class="here-box" style="margin-top:12px;">
+        <div class="here-text"><strong>${escapeHtml(t('hereLabel'))}:</strong> ${escapeHtml(here)}<br><span style="color:var(--muted);">${escapeHtml(text)}</span></div>
         ${btn}
+        ${res.isBoard ? (moreHtml || '') : ''}
       </div>`;
   };
 
@@ -375,6 +378,10 @@ function renderMeetings_(res) {
         secondary.push(`<button type="button" class="btn btn-sm" data-action="modal-import-topics" data-reunio="${id}">${icon('plus')} ${escapeHtml(t('importTopicsBtn'))}</button>`);
       }
       if (stage === 1 && r.estat !== 'En_Curs') secondary.push(`<button type="button" class="btn btn-sm" data-action="modal-send-convocatoria" data-reunio="${id}" data-resend="true">${icon('edit')} ${escapeHtml(t('modifyResendConvBtn'))}</button>`);
+      if (r.estat === 'En_Curs') {
+        secondary.push(`<button type="button" class="btn btn-sm" data-action="mm-open" data-reunio="${id}">${icon('phone')} ${escapeHtml(t('viewMobileBtn'))}</button>`);
+        secondary.push(`<button type="button" class="btn btn-sm" data-action="open-meeting-room" data-reunio="${id}">${icon('meetings')} ${escapeHtml(t('viewWideBtn'))}</button>`);
+      }
       if (stage === 2) secondary.push(`<button type="button" class="btn btn-sm" data-action="open-meeting-room" data-reunio="${id}">${icon('edit')} ${escapeHtml(t('reviewActaBtn'))}</button>`);
       if (stage <= 2) {
         secondary.push(`<button type="button" class="btn btn-sm btn-icon" data-action="modal-edit-meeting" data-reunio="${id}" aria-label="${escapeHtml(t('editMeetingLabel'))}" title="${escapeHtml(t('editMeetingLabel'))}">${icon('edit')}</button>`);
@@ -417,8 +424,7 @@ function renderMeetings_(res) {
               ${hasActa ? `<button type="button" class="btn btn-sm" data-action="print-acta" data-reunio="${id}">${icon('file')} ${escapeHtml(t('printActaPdf'))}</button>` : ''}
             </div>
           </div>
-          ${res.isBoard ? nextStepHtml_(r) : ''}
-          ${secondary.length ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">${secondary.join('')}</div>` : ''}
+          ${nextStepHtml_(r, secondary.length ? `<details class="more-menu"><summary class="btn btn-sm">${icon('more')} ${escapeHtml(t('moreBtn'))}</summary><div class="more-menu-list">${secondary.join('')}</div></details>` : '')}
           ${pointsHtml}
         </div>
       </details>`;

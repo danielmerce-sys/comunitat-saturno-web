@@ -38,6 +38,7 @@ const ICONS = {
   'alert-circle': '<circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>',
   'chevron-down': '<path d="m6 9 6 6 6-6"/>',
   'chevron-up': '<path d="m18 15-6-6-6 6"/>',
+  more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
   download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>'
 };
 
@@ -520,6 +521,7 @@ document.addEventListener('change', (e) => dispatchCall_(e, 'data-change-call'))
 document.addEventListener('input', (e) => dispatchCall_(e, 'data-input-call'));
 // Elements clicables amb teclat (role="button"): Intro o Espai fan el mateix que el clic.
 document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') setMoreNavOpen_(false);
   if (e.key !== 'Enter' && e.key !== ' ') return;
   const el = e.target instanceof Element ? e.target.closest('[data-key-click]') : null;
   if (!el || e.target !== el) return;
@@ -528,10 +530,16 @@ document.addEventListener('keydown', (e) => {
 });
 
 registerActions({
-  'navigate': (el) => navigate(el.dataset.nav, el.dataset.force === 'true')
+  'navigate': (el) => navigate(el.dataset.nav, el.dataset.force === 'true'),
+  'toggle-more-nav': () => {
+    const nav = document.getElementById('sidebar-nav');
+    setMoreNavOpen_(!(nav && nav.classList.contains('more-open')));
+  }
 });
 
+
 document.addEventListener('click', (e) => {
+  if (!e.target.closest('#sidebar-nav')) setMoreNavOpen_(false); // tanca «Més» en tocar fora
   const el = e.target.closest('[data-action]');
   if (!el || el.tagName === 'FORM' || el.tagName === 'SELECT' || el.tagName === 'INPUT') return;
   const fn = window.APP_ACTIONS[el.dataset.action];
@@ -1059,10 +1067,13 @@ function renderSidebar() {
     { id: 'rules', icon: icon('scale'), label: t('navRules') }
   ];
   if (s && s.isBoard) items.push({ id: 'admin', icon: icon('admin'), label: t('navAdmin') });
-  document.getElementById('sidebar-nav').innerHTML = items.map(it => {
+  const MAIN_NAV_COUNT = 4; // al mòbil: 4 seccions a la barra inferior i la resta sota «Més»
+  const moreActive = items.slice(MAIN_NAV_COUNT).some(it => it.id === window.STATE.activeNav);
+  document.getElementById('sidebar-nav').innerHTML = items.map((it, i) => {
     const active = window.STATE.activeNav === it.id;
-    return `<button type="button" class="nav-btn ${active ? 'active' : ''}" data-nav="${escapeHtml(it.id)}" data-action="navigate" ${active ? 'aria-current="page"' : ''}>${it.icon} ${escapeHtml(it.label)}</button>`;
-  }).join('');  scrollActiveNavIntoView_();
+    return `<button type="button" class="nav-btn ${i >= MAIN_NAV_COUNT ? 'nav-extra' : ''} ${active ? 'active' : ''}" data-nav="${escapeHtml(it.id)}" data-action="navigate" ${active ? 'aria-current="page"' : ''}>${it.icon} ${escapeHtml(it.label)}</button>`;
+  }).join('') + `<button type="button" class="nav-more ${moreActive ? 'has-active' : ''}" data-action="toggle-more-nav" aria-expanded="false" aria-controls="sidebar-nav">${icon('more')} ${escapeHtml(t('navMore'))}</button>`;
+  scrollActiveNavIntoView_();
 }
 
 function updateSidebarActive_(id) {
@@ -1077,7 +1088,20 @@ function updateSidebarActive_(id) {
     if (active) btn.setAttribute('aria-current', 'page');
     else btn.removeAttribute('aria-current');
   });
+  const extraActive = nav.querySelector('.nav-extra.active');
+  const moreBtn = nav.querySelector('.nav-more');
+  if (moreBtn) moreBtn.classList.toggle('has-active', !!extraActive);
+  setMoreNavOpen_(false);
   scrollActiveNavIntoView_();
+}
+
+/** Al mòbil, obre o tanca la llista de seccions sota «Més». */
+function setMoreNavOpen_(open) {
+  const nav = document.getElementById('sidebar-nav');
+  if (!nav) return;
+  nav.classList.toggle('more-open', !!open);
+  const b = nav.querySelector('.nav-more');
+  if (b) b.setAttribute('aria-expanded', open ? 'true' : 'false');
 }
 
 /** On mobile the menu scrolls sideways: keep the active section visible. */

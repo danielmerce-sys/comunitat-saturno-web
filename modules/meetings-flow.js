@@ -522,6 +522,16 @@ function runApproveActa(btn, idReunio) {
   }, false);
 }
 
+/** Un únic accés per celebrar la reunió: pantalla de mòbil si és estreta, sala ampla si no. */
+function celebrateMeeting(idReunio) {
+  if (window.matchMedia && window.matchMedia('(max-width: 768px)').matches) {
+    openMeetingMobile(idReunio);
+    return;
+  }
+  window._activeMeetingRoomId = idReunio;
+  navigate('meetings', true);
+}
+
 async function runStartMeeting(btn, idReunio) {
   if (btn) btn.disabled = true;
   try {
@@ -529,8 +539,7 @@ async function runStartMeeting(btn, idReunio) {
     const m = (mt.reunions || []).find(r => r.idReunio === idReunio);
     if (!m || m.estat === 'Convocada') await callApi('activateMeeting', window.STATE.token, idReunio);
     invalidateMeetingsCache_();
-    window._activeMeetingRoomId = idReunio;
-    navigate('meetings', true);
+    celebrateMeeting(idReunio);
   } catch (err) {
     if (btn) btn.disabled = false;
     showToast(tErr(err.message), 'error');
