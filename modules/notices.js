@@ -67,7 +67,7 @@ function renderNotices_(res) {
       </select>` : ''}
     </div>
     <div class="card">
-      <h3 style="margin-top:0;">${icon('bell')} ${escapeHtml(t('comunicatsTitle'))}</h3>
+      <h2 style="margin-top:0;">${icon('bell')} ${escapeHtml(t('comunicatsTitle'))}</h2>
       <div id="notices-list">${buildNoticesListHtml_(files, searchVal, yearVal)}</div>
     </div>`;
 }

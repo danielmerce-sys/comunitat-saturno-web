@@ -126,7 +126,7 @@ function renderServices_(res) {
     }
     return items.map((c, idx) => {
       const fKey = `field:${sec}:${c.clau}`;
-      const rowHandle = res.isBoard ? `<span class="md-drag-handle md-field-drag-handle" title="Arrossegar / Arrastrar">⋮⋮</span>` : '';
+      const rowHandle = res.isBoard ? `<span class="md-drag-handle md-field-drag-handle" title="${escapeHtml(t('dragHandleTitle'))}">⋮⋮</span>` : '';
       const editBtn = c.rowNumber
         ? `<button type="button" class="btn btn-sm btn-icon" data-action="service-edit" data-row="${Number(c.rowNumber)}" aria-label="${escapeHtml(t('editField'))}">${icon('edit')}</button>`
         : `<button type="button" class="btn btn-sm btn-icon" data-action="service-edit" data-sec="${escapeHtml(sec)}" aria-label="${escapeHtml(t('editField'))}">${icon('edit')}</button>`;
@@ -154,7 +154,7 @@ function renderServices_(res) {
     return s;
   };
 
-  const dragHandle = res.isBoard ? `<span class="md-drag-handle" title="Arrossegar / Arrastrar">⋮⋮</span>` : '';
+  const dragHandle = res.isBoard ? `<span class="md-drag-handle" title="${escapeHtml(t('dragHandleTitle'))}">⋮⋮</span>` : '';
 
   const secNames = [];
   allItems.forEach(c => {

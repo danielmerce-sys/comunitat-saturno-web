@@ -19,6 +19,7 @@
   --warning: #995200;
   --warning-bg: #fef7e0;
   --danger: #c5221f;
+  --on-danger: #ffffff;
   --danger-bg: #fce8e6;
   --shadow-1: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.03);
   --shadow-2: 0 4px 12px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
@@ -46,6 +47,7 @@
   --warning: #fdd663;
   --warning-bg: #3f2800;
   --danger: #f28b82;
+  --on-danger: #202124;
   --danger-bg: #4a1210;
   --shadow-1: 0 1px 3px rgba(0, 0, 0, 0.35);
   --shadow-2: 0 4px 12px rgba(0, 0, 0, 0.45);
@@ -945,12 +947,12 @@ textarea:disabled {
 
 /* Toast semantic variants */
 .toast.toast-ok { background: var(--success); color: #ffffff; }
-.toast.toast-error { background: var(--danger); color: #ffffff; }
+.toast.toast-error { background: var(--danger); color: var(--on-danger); }
 
 /* Danger & Tonal buttons */
 .btn-danger {
   background: var(--danger);
-  color: #ffffff;
+  color: var(--on-danger);
   border-color: transparent;
 }
 .btn-danger:hover:not(:disabled) { filter: brightness(0.92); }
@@ -1149,6 +1151,8 @@ tr.drag-row-over-bottom td { box-shadow: inset 0 -2px 0 0 var(--primary); }
 }
 
 /* Text només per a lectors de pantalla (p. ex. títols de taula) */
+.main h2:not(.mm-h) { font-size: 1.17em; }
+#page-h1 { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .sr-only {
   position: absolute;
   width: 1px;
@@ -1198,7 +1202,7 @@ tr.drag-row-over-bottom td { box-shadow: inset 0 -2px 0 0 var(--primary); }
 .mm-seg { min-height: 44px; border-radius: 22px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; padding: 0 6px; }
 .mm-seg.is-on { background: var(--primary); color: var(--on-primary); border-color: var(--primary); font-weight: 600; }
 .mm-seg.is-favor.is-on { background: var(--success); border-color: var(--success); color: #fff; }
-.mm-seg.is-contra.is-on { background: var(--danger); border-color: var(--danger); color: #fff; }
+.mm-seg.is-contra.is-on { background: var(--danger); border-color: var(--danger); color: var(--on-danger); }
 .mm-seg.is-abst.is-on { background: var(--muted); border-color: var(--muted); color: var(--surface); }
 .mm-rep-label { font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
 .mm-rep { margin: 0; min-height: 40px; }

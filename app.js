@@ -1096,6 +1096,7 @@ function navigate(id, force, fromHash) {
   }
   updateSidebarActive_(id);
   window.scrollTo({ top: 0, behavior: 'smooth' });
+  updatePageTitle_();
   const main = document.getElementById('main-content');
   if (!force && window.STATE.cache[id]) {
     renderSectionFromCache_(id, window.STATE.cache[id]);
@@ -1113,6 +1114,31 @@ function navigate(id, force, fromHash) {
   else if (id === 'rules') loadRules();
   else if (id === 'admin') loadAdmin();
 }
+
+/** Un únic h1 per pantalla (visible només per a lectors) i títol de la pestanya del navegador. */
+function updatePageTitle_() {
+  const btn = document.querySelector('#sidebar-nav .nav-btn.active');
+  const name = btn ? btn.textContent.trim() : '';
+  const h1 = document.getElementById('page-h1');
+  if (h1) h1.textContent = name;
+  document.title = name ? name + ' — Comunitat Saturno' : 'Comunitat Saturno — Portal';
+}
+
+/** Les taules amb desplaçament horitzontal han de ser accessibles amb teclat (WCAG 2.1.1). */
+function decorateScrollRegions_() {
+  document.querySelectorAll('#main-content .table-wrap:not([data-sr])').forEach(w => {
+    w.setAttribute('data-sr', '1');
+    w.setAttribute('tabindex', '0');
+    w.setAttribute('role', 'region');
+    const h = w.closest('.card') && w.closest('.card').querySelector('h2');
+    w.setAttribute('aria-label', h ? h.textContent.trim() : t('tableRegionLabel'));
+  });
+}
+(function observeScrollRegions_() {
+  const main = document.getElementById('main-content');
+  if (!main || typeof MutationObserver === 'undefined') return;
+  new MutationObserver(decorateScrollRegions_).observe(main, { childList: true, subtree: true });
+})();
 
 function renderSectionFromCache_(id, res) {
   if (id === 'dashboard') renderDashboard_(res);

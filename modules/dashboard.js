@@ -124,7 +124,7 @@ function renderDashboard_(res) {
         </div>
       </div>` : ''}
 
-    ${alerts.length > 0 ? `<div class="card alerts-card"><h3 class="alerts-title">${icon('bell')} ${t('alertsTitle')}</h3><div class="alert-list">${alerts.join('')}</div></div>` : ''}
+    ${alerts.length > 0 ? `<div class="card alerts-card"><h2 class="alerts-title">${icon('bell')} ${t('alertsTitle')}</h2><div class="alert-list">${alerts.join('')}</div></div>` : ''}
 
     <div class="grid-kpi">
       <div class="card kpi-card" role="button" tabindex="0" data-call="navigate" data-args='["treasury"]' data-key-click="1">
@@ -193,7 +193,7 @@ function renderDashboard_(res) {
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;">
       <div class="card" style="margin-bottom:0;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-          <h3 class="card-title-row" style="margin:0;"><span class="card-title-icon">${icon('meetings')}</span> ${t('meetingsCleanTitle')}</h3>
+          <h2 class="card-title-row" style="margin:0;"><span class="card-title-icon">${icon('meetings')}</span> ${t('meetingsCleanTitle')}</h2>
           <button type="button" class="btn btn-sm" data-call="navigate" data-args='["meetings"]'>${t('viewAllInMeetings')}</button>
         </div>
         ${res.latestActa && res.latestActa.stats && res.latestActa.stats.total > 0 ? `
@@ -228,7 +228,7 @@ function renderDashboard_(res) {
 
       <div class="card kpi-card" style="margin-bottom:0;" role="button" tabindex="0" data-call="navigate" data-args='["works"]' data-key-click="1">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
-          <h3 class="card-title-row" style="margin:0;"><span class="card-title-icon">${icon('works')}</span> ${t('activeWorks')} (${activeWorks.length})</h3>
+          <h2 class="card-title-row" style="margin:0;"><span class="card-title-icon">${icon('works')}</span> ${t('activeWorks')} (${activeWorks.length})</h2>
           <span style="color:var(--muted);">${icon('chevron-right')}</span>
         </div>
         ${activeWorks.length === 0 ? `<p style="color:var(--muted);margin:0;">${t('noActiveWorks')}</p>` : `<div class="doc-list" style="margin-bottom:0;">${activeWorks.slice(0, 4).map(w => `<div class="doc-link" style="cursor:pointer;"><span>${escapeHtml(w.titol)}</span><span class="badge">${escapeHtml(tVal(w.estat))}</span></div>`).join('')}</div>`}
@@ -237,7 +237,7 @@ function renderDashboard_(res) {
 
     <div class="card" style="margin-top:16px;">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-        <h3 style="margin:0;">${t('openTopics')} (${res.openTopicsCount})</h3>
+        <h2 style="margin:0;">${t('openTopics')} (${res.openTopicsCount})</h2>
         <button type="button" class="btn btn-sm" data-call="modalNewTopic">${icon('plus')} ${escapeHtml(t('proposeTopic'))}</button>
       </div>
       ${res.topics.length === 0 ? '<p style="color:var(--muted);">—</p>' : `<div class="table-wrap"><table><thead><tr><th>${t('colTitle')}</th><th>${t('colStatus')}</th><th>${t('colPriority')}</th>${s.isBoard ? `<th>${t('colActions')}</th>` : ''}</tr></thead><tbody>${res.topics.map(tp => `<tr><td><strong>${escapeHtml(tp.titol)}</strong>${tp.detall ? `<div style="font-size:12px;color:var(--muted);">${escapeHtml(tp.detall)}</div>` : ''}</td><td><span class="badge">${escapeHtml(tVal(tp.estat))}</span></td><td>${escapeHtml(tVal(tp.prioritat))}</td>${s.isBoard ? `<td style="white-space:nowrap;"><button type="button" class="btn btn-sm btn-icon" data-tid="${escapeHtml(tp.id || tp.rowNumber)}" data-call="modalEditTopic" data-args='["$ds.tid","dashboard"]' aria-label="${escapeHtml(t('editField'))}">${icon('edit')}</button> <button type="button" class="btn btn-sm btn-icon" data-tid="${escapeHtml(tp.id || tp.rowNumber)}" data-call="runDeleteTopic" data-args='["$ds.tid","dashboard"]' aria-label="${escapeHtml(t('deleteBtn'))}">${icon('trash')}</button></td>` : ''}</tr>`).join('')}</tbody></table></div>`}
@@ -245,7 +245,7 @@ function renderDashboard_(res) {
 
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-        <h3 class="card-title-row" style="margin:0;"><span class="card-title-icon">${icon('file')}</span> ${t('normativeAndServicesTitle')}</h3>
+        <h2 class="card-title-row" style="margin:0;"><span class="card-title-icon">${icon('file')}</span> ${t('normativeAndServicesTitle')}</h2>
         <button type="button" class="btn btn-sm" data-call="navigate" data-args='["notices"]'>${escapeHtml(t('viewAllNotices'))}</button>
       </div>
       <div class="doc-list">
@@ -292,7 +292,7 @@ function renderDashboard_(res) {
       return `
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-            <h3 class="card-title-row" style="margin:0;"><span class="card-title-icon">${icon('phone')}</span> ${escapeHtml(t('usefulPhonesTitle'))}</h3>
+            <h2 class="card-title-row" style="margin:0;"><span class="card-title-icon">${icon('phone')}</span> ${escapeHtml(t('usefulPhonesTitle'))}</h2>
             <button type="button" class="btn btn-sm" data-call="navigate" data-args='["services"]'>${escapeHtml(t('viewServicesBtn'))}</button>
           </div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;">

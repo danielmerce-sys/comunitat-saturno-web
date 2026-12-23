@@ -212,7 +212,7 @@ function renderTreasury_(res) {
 
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-        <h3 style="margin:0;">${t('monthlyTrend')} (${selYear === 'ALL' ? t('filterAll') : selYear})</h3>
+        <h2 style="margin:0;">${t('monthlyTrend')} (${selYear === 'ALL' ? t('filterAll') : selYear})</h2>
         ${monthFilter ? `<button type="button" class="btn btn-sm" data-action="tr-month-filter" data-month="${Number(monthFilter)}">✕ ${escapeHtml(monthNames[monthFilter - 1])} · ${escapeHtml(t('clearMonthFilter'))}</button>` : ''}
       </div>
       <div class="chart-bars">
@@ -239,7 +239,7 @@ function renderTreasury_(res) {
     </div>
 
     <div class="card">
-      <h3 style="margin-top:0;">${t('annualTrend')}</h3>
+      <h2 style="margin-top:0;">${t('annualTrend')}</h2>
       <div class="table-wrap">
         <table>
           <thead><tr><th>${t('colYear')}</th><th>${t('incomes')}</th><th>${t('expenses')}</th><th>${t('surplus')} / ${t('deficit')}</th></tr></thead>
@@ -272,7 +272,7 @@ function renderTreasury_(res) {
       if (catList.length === 0) return '';
       return `<div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-          <h3 style="margin:0;">${t('expensesByCategory')} (${selYear === 'ALL' ? t('filterAll') : selYear})</h3>
+          <h2 style="margin:0;">${t('expensesByCategory')} (${selYear === 'ALL' ? t('filterAll') : selYear})</h2>
           ${catFilter ? `<button type="button" class="btn btn-sm" data-call="clearTreasuryCatFilter_">✕ ${t('clearCatFilter')}</button>` : ''}
         </div>
         ${catList.map(([cat, amt]) => {
@@ -294,7 +294,7 @@ function renderTreasury_(res) {
 
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
-        <h3 style="margin:0;">${t('bankMovements')} (<span id="tr-movs-count">${movsAfterFilters.length}</span>)${catFilter ? ` · <span class="badge">${escapeHtml(tVal(catFilter))}</span>` : ''}${monthFilter ? ` · <span class="badge">${escapeHtml(monthNames[monthFilter - 1])}</span>` : ''}</h3>
+        <h2 style="margin:0;">${t('bankMovements')} (<span id="tr-movs-count">${movsAfterFilters.length}</span>)${catFilter ? ` · <span class="badge">${escapeHtml(tVal(catFilter))}</span>` : ''}${monthFilter ? ` · <span class="badge">${escapeHtml(monthNames[monthFilter - 1])}</span>` : ''}</h2>
         <input type="search" id="tr-search" value="${escapeHtml(window._trSearch || '')}" placeholder="${t('searchMovements')}" aria-label="${t('searchMovements')}" data-input-call="onTreasurySearchInput_" data-args='["$el"]' style="width:auto;min-width:220px;max-width:100%;margin:0;min-height:36px;">
       </div>
       <div class="filter-pills" id="tr-filter-pills">
@@ -307,7 +307,7 @@ function renderTreasury_(res) {
         ${buildTreasuryMovsTableHtml_(movsAfterFilters, res.isBoard, cats)}
       </div>
     </div>
-    <div class="card"><h3 style="margin-top:0;">${t('taxesBankDocs')}</h3><div class="doc-list" style="margin-bottom:0;">${(res.taxesFiles || []).concat(res.bancoFiles || []).map(f => `<a class="doc-link" href="${escapeHtml(safeUrl_(f.url))}" target="_blank" rel="noopener"><span>${escapeHtml(f.name)}</span>${icon('external-link')}</a>`).join('')}</div></div>`;
+    <div class="card"><h2 style="margin-top:0;">${t('taxesBankDocs')}</h2><div class="doc-list" style="margin-bottom:0;">${(res.taxesFiles || []).concat(res.bancoFiles || []).map(f => `<a class="doc-link" href="${escapeHtml(safeUrl_(f.url))}" target="_blank" rel="noopener"><span>${escapeHtml(f.name)}</span>${icon('external-link')}</a>`).join('')}</div></div>`;
 
 }
 
@@ -371,7 +371,7 @@ function buildTreasuryMovsTableHtml_(list, isBoard, cats) {
         ? `<select aria-label="${t('colCategory')}" data-change-action="tr-quick-cat" data-id="${escapeHtml(m.idHash)}" style="margin:0;padding:3px 6px;min-height:30px;font-size:12px;min-width:140px;">${cats.map(c => `<option value="${escapeHtml(c)}" ${m.categoria === c ? 'selected' : ''}>${escapeHtml(tVal(c))}</option>`).join('')}</select>`
         : escapeHtml(tVal(m.categoria));
       const actionCell = isBoard
-        ? `<td data-label="" style="white-space:nowrap;display:flex;gap:4px;">${isPend ? `<button type="button" class="btn btn-sm btn-icon" style="background:var(--success-bg);border-color:var(--success);color:var(--success);" data-action="tr-quick-conciliar" data-id="${escapeHtml(m.idHash)}" title="Conciliar" aria-label="Conciliar">${icon('check')}</button>` : ''}<button type="button" class="btn btn-sm btn-icon" data-action="tr-review-movement" data-id="${escapeHtml(m.idHash)}" aria-label="${t('reviewMovement')}">${icon('edit')}</button></td>`
+        ? `<td data-label="" style="white-space:nowrap;display:flex;gap:4px;">${isPend ? `<button type="button" class="btn btn-sm btn-icon" style="background:var(--success-bg);border-color:var(--success);color:var(--success);" data-action="tr-quick-conciliar" data-id="${escapeHtml(m.idHash)}" title="${escapeHtml(t('reconcileBtn'))}" aria-label="${escapeHtml(t('reconcileBtn'))}">${icon('check')}</button>` : ''}<button type="button" class="btn btn-sm btn-icon" data-action="tr-review-movement" data-id="${escapeHtml(m.idHash)}" aria-label="${t('reviewMovement')}">${icon('edit')}</button></td>`
         : '';
       return `<tr>
         <td data-label="${escapeHtml(t('colDate'))}">${escapeHtml(formatDateShort_(m.data))}</td>
@@ -635,7 +635,7 @@ function modalBatchQuotas_(yr) {
             <div style="display:grid;grid-template-columns:70px 1fr 110px;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--border);">
               <strong>${escapeHtml(formatPis_(q.pis))}</strong>
               <span style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(q.nom)}</span>
-              <input type="text" class="bq-row-val" data-row="${q.rowNumber}" data-pis="${escapeHtml(q.pis)}" value="${escapeHtml(curVal)}" placeholder="0" style="margin:0;min-height:32px;padding:4px 8px;">
+              <input type="text" class="bq-row-val" aria-label="${escapeHtml(t('amountLabel'))} ${escapeHtml(formatPis_(q.pis))}" data-row="${q.rowNumber}" data-pis="${escapeHtml(q.pis)}" value="${escapeHtml(curVal)}" placeholder="0" style="margin:0;min-height:32px;padding:4px 8px;">
             </div>`;
         }).join('')}
       </div>
@@ -756,7 +756,7 @@ function renderDerramesTab_(res, subTabsHtml) {
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
           <div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              <h3 style="margin:0;">${escapeHtml(sel.titol)}</h3>
+              <h2 style="margin:0;">${escapeHtml(sel.titol)}</h2>
               <span class="badge ${sel.estat === 'Activa' ? 'badge-warn' : (sel.estat === 'Tancada' ? 'badge-ok' : 'badge-info')}">${escapeHtml(tVal(sel.estat))}</span>
               ${sel.dataLimit ? `<span class="badge">${escapeHtml(t('derramaDueDate'))}: ${escapeHtml(formatDateShort_(sel.dataLimit))}</span>` : ''}
             </div>
@@ -830,9 +830,9 @@ function modalEditDerrama_(idDerrama) {
   openModal(der ? t('editDerrama') : t('newDerrama'), `
     <form data-action="tr-submit-derrama" data-id="${escapeHtml(idDerrama || '')}">
       <label for="m-der-titol">${t('colTitle')}</label>
-      <input id="m-der-titol" required value="${escapeHtml(der ? der.titol : '')}" placeholder="Derrama Juliol 2026">
+      <input id="m-der-titol" required value="${escapeHtml(der ? der.titol : '')}" placeholder="${escapeHtml(t('phDerramaTitle'))}">
       <label for="m-der-desc">${t('description') || 'Descripció'}</label>
-      <textarea id="m-der-desc" rows="2" placeholder="Motiu o detall de la derrama">${escapeHtml(der ? der.descripcio : '')}</textarea>
+      <textarea id="m-der-desc" rows="2" placeholder="${escapeHtml(t('phDerramaDesc'))}">${escapeHtml(der ? der.descripcio : '')}</textarea>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
         <div>
           <label for="m-der-per-pis">${escapeHtml(t('derramaPerFlat'))}</label>
@@ -969,7 +969,7 @@ function modalEditDerramaPayment_(idDerrama, pis) {
       <label for="m-dp-data">${t('colDate')}</label>
       <input id="m-dp-data" type="date" value="${escapeHtml(p.dataPagament)}">
       <label for="m-dp-notes">${t('colNotes')}</label>
-      <input id="m-dp-notes" value="${escapeHtml(p.notes || '')}" placeholder="Transferència / Exempt...">
+      <input id="m-dp-notes" value="${escapeHtml(p.notes || '')}" placeholder="${escapeHtml(t('phPayNotes'))}">
       <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-weight:400;cursor:pointer;">
         <input type="checkbox" id="m-dp-exempt" ${p.estat === 'Exempt' ? 'checked' : ''} style="width:auto;margin:0;">
         <span>${escapeHtml(tVal('Exempt'))}</span>
@@ -1020,8 +1020,8 @@ function modalBatchDerrama_(idDerrama) {
           <div style="display:grid;grid-template-columns:64px 1fr 95px 95px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);">
             <strong>${escapeHtml(formatPis_(p.pis))}</strong>
             <span style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(p.nom)}</span>
-            <input type="number" step="0.01" min="0" class="bd-ass-val" data-pis="${escapeHtml(p.pis)}" value="${p.importAssignat}" style="margin:0;min-height:32px;padding:4px 8px;" title="${escapeHtml(t('derramaAssigned'))}">
-            <input type="number" step="0.01" min="0" class="bd-pag-val" data-pis="${escapeHtml(p.pis)}" value="${p.importPagat}" style="margin:0;min-height:32px;padding:4px 8px;" title="${escapeHtml(t('derramaPaid'))}">
+            <input type="number" step="0.01" min="0" class="bd-ass-val" aria-label="${escapeHtml(t('derramaAssigned'))} ${escapeHtml(formatPis_(p.pis))}" data-pis="${escapeHtml(p.pis)}" value="${p.importAssignat}" style="margin:0;min-height:32px;padding:4px 8px;" title="${escapeHtml(t('derramaAssigned'))}">
+            <input type="number" step="0.01" min="0" class="bd-pag-val" aria-label="${escapeHtml(t('derramaPaid'))} ${escapeHtml(formatPis_(p.pis))}" data-pis="${escapeHtml(p.pis)}" value="${p.importPagat}" style="margin:0;min-height:32px;padding:4px 8px;" title="${escapeHtml(t('derramaPaid'))}">
           </div>
         `).join('')}
       </div>

@@ -31,7 +31,7 @@ function renderMyFlat_(res) {
     ${myQuota ? `
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
-          <h3 style="margin:0;">${escapeHtml(t('myQuotasTitle'))} (20${escapeHtml(cq.year || getCurrentYearSuffix_())})</h3>
+          <h2 style="margin:0;">${escapeHtml(t('myQuotasTitle'))} (20${escapeHtml(cq.year || getCurrentYearSuffix_())})</h2>
           <span class="badge badge-ok">Total: ${escapeHtml(myQuota.total || '0')} €</span>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:10px;">
@@ -53,7 +53,7 @@ function renderMyFlat_(res) {
     ${myDerrames.length > 0 ? `
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
-          <h3 style="margin:0;">${escapeHtml(t('myDerramesTitle'))}</h3>
+          <h2 style="margin:0;">${escapeHtml(t('myDerramesTitle'))}</h2>
           <button type="button" class="btn btn-sm" data-call="openTreasuryDerrames_">${escapeHtml(t('tabDerrames'))}</button>
         </div>
         <div style="display:grid;gap:10px;">
@@ -77,7 +77,7 @@ function renderMyFlat_(res) {
         <div class="fitxa-title-wrap">
           <span class="card-title-icon" style="width:42px;height:42px;border-radius:12px;">${icon('myflat')}</span>
           <div>
-            <h3 style="margin:0;font-size:16px;">${t('myFlatTitle')}</h3>
+            <h2 style="margin:0;font-size:16px;">${t('myFlatTitle')}</h2>
             <div style="font-size:12px;color:var(--muted);">${escapeHtml(o.correu || (window.STATE.session && window.STATE.session.email) || '')}</div>
           </div>
         </div>
@@ -104,7 +104,7 @@ function renderMyFlat_(res) {
         <div class="fitxa-title-wrap">
           <span class="card-title-icon" style="width:36px;height:36px;border-radius:10px;">${icon('phone')}</span>
           <div>
-            <h3 style="margin:0;font-size:15px;">${t('residentTitle')}</h3>
+            <h2 style="margin:0;font-size:15px;">${t('residentTitle')}</h2>
             <div style="font-size:12px;color:var(--muted);">${escapeHtml(t('residentHint'))}</div>
           </div>
         </div>

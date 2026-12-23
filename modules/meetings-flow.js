@@ -18,7 +18,7 @@ function modalSendConvocatoria(idReunio, isResend) {
       <p style="font-size:13px;color:var(--muted);">${escapeHtml(t('convTaulerNote'))}</p>
       ${isResend ? `
         <label for="m-conv-reason">${escapeHtml(t('changeReasonLabel'))}</label>
-        <textarea id="m-conv-reason" rows="2" placeholder="Ex: Canvi d'hora o nou punt afegit..."></textarea>
+        <textarea id="m-conv-reason" rows="2" placeholder="${escapeHtml(t('phConvReason'))}"></textarea>
       ` : ''}
       <label class="check-row" style="margin-top:8px;">
         <input type="checkbox" id="m-conv-email" checked>
@@ -110,7 +110,7 @@ function renderMeetingRoomView_(res, m) {
             <option value="Representat" ${prev.estat === 'Representat' ? 'selected' : ''}>${escapeHtml(t('representedLabel'))}</option>
             <option value="Absent" ${prev.estat === 'Absent' ? 'selected' : ''}>${escapeHtml(t('absentLabel'))}</option>
           </select>
-          <input class="mr-att-rep" value="${escapeHtml(prev.representatPer || '')}" placeholder="${escapeHtml(t('representedByPlaceholder'))}" style="width:140px;margin:0;padding:4px 8px;font-size:12px;">
+          <input class="mr-att-rep" aria-label="${escapeHtml(t('representedByPlaceholder'))}" value="${escapeHtml(prev.representatPer || '')}" placeholder="${escapeHtml(t('representedByPlaceholder'))}" style="width:140px;margin:0;padding:4px 8px;font-size:12px;">
         </div>
       </div>`;
   };
@@ -127,14 +127,14 @@ function renderMeetingRoomView_(res, m) {
     </div>
 
     <div class="card">
-      <h3 style="margin-top:0;">${icon('meetings')} ${escapeHtml(formatShortDate_(m.data))} · ${escapeHtml(tVal(m.tipus))}</h3>
+      <h2 style="margin-top:0;">${icon('meetings')} ${escapeHtml(formatShortDate_(m.data))} · ${escapeHtml(tVal(m.tipus))}</h2>
       <div style="font-size:13px;color:var(--muted);">${escapeHtml(m.hora || '-')} · ${escapeHtml(m.lloc || '-')}</div>
     </div>
 
     <form id="mr-form" data-action="submit-finalize-meeting" data-reunio="${escapeHtml(m.idReunio)}" data-input-call="saveRoomDraft_" data-change-call="saveRoomDraft_">
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-          <h3 style="margin:0;">1. ${escapeHtml(t('attendanceQuorum'))}</h3>
+          <h2 style="margin:0;">1. ${escapeHtml(t('attendanceQuorum'))}</h2>
           <span id="mr-quorum-badge" class="badge badge-info"></span>
         </div>
         ${owners.length > 0 ? `
@@ -142,12 +142,12 @@ function renderMeetingRoomView_(res, m) {
             ${owners.map(renderAttendanceRow).join('')}
           </div>` : `
           <label for="mr-att-text">${escapeHtml(t('attendeesLabel'))}</label>
-          <input id="mr-att-text" value="${escapeHtml(m.assistents || '')}" placeholder="Pisos assistents...">`}
+          <input id="mr-att-text" value="${escapeHtml(m.assistents || '')}" placeholder="${escapeHtml(t('phFlatsAttending'))}">`}
       </div>
 
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-          <h3 style="margin:0;">2. ${escapeHtml(t('meetingAgendaTitle'))} (${punts.length})</h3>
+          <h2 style="margin:0;">2. ${escapeHtml(t('meetingAgendaTitle'))} (${punts.length})</h2>
           <button type="button" class="btn btn-sm" data-action="modal-add-point" data-reunio="${escapeHtml(m.idReunio)}" data-meeting-addition="true">${icon('plus')} ${escapeHtml(t('addMeetingPointBtn'))}</button>
         </div>
         <div class="point-list">
@@ -173,7 +173,7 @@ function renderMeetingRoomView_(res, m) {
                 </div>
                 <div>
                   <label>${escapeHtml(t('responsibleLabel'))}</label>
-                  <input class="mr-resp" value="${escapeHtml(pt.responsable || '')}" placeholder="President / Secretari">
+                  <input class="mr-resp" aria-label="${escapeHtml(t('responsibleLabel'))}" value="${escapeHtml(pt.responsable || '')}" placeholder="${escapeHtml(t('phResponsible'))}">
                 </div>
                 <div>
                   <label>${escapeHtml(t('dueDateLabel'))}</label>
@@ -200,7 +200,7 @@ function renderMeetingRoomView_(res, m) {
       </div>
 
       <div class="card">
-        <h3 style="margin-top:0;">3. ${escapeHtml(t('finalizeMeetingBtn'))}</h3>
+        <h2 style="margin-top:0;">3. ${escapeHtml(t('finalizeMeetingBtn'))}</h2>
         <label for="mr-obs">${escapeHtml(t('observationsLabel') || 'Observacions')}</label>
         <textarea id="mr-obs" rows="2">${escapeHtml(m.observacions || '')}</textarea>
         <label class="check-row"><input type="checkbox" id="mr-reopen-def" checked><span>${escapeHtml(t('reopenDeferredCheck'))}</span></label>
@@ -414,7 +414,7 @@ function modalVotePoints(idReunio) {
               </div>
               <div>
                 <label>${escapeHtml(t('responsibleLabel'))}</label>
-                <input class="vp-resp" value="${escapeHtml(pt.responsable || '')}" placeholder="President / Secretari">
+                <input class="vp-resp" aria-label="${escapeHtml(t('responsibleLabel'))}" value="${escapeHtml(pt.responsable || '')}" placeholder="${escapeHtml(t('phResponsible'))}">
               </div>
             </div>
             <label>${escapeHtml(t('agreementDetailLabel'))}</label>
@@ -471,7 +471,7 @@ function modalTransferActa(idReunio) {
         <span class="badge badge-danger">${escapeHtml(t('notApprovedLabel'))} / ${escapeHtml(t('deferredLabel'))}: ${notApproved}</span>
       </div>
       <label for="m-tr-ass">${escapeHtml(t('attendeesLabel'))}</label>
-      <input id="m-tr-ass" value="${escapeHtml(meeting.assistents || '')}" placeholder="Pisos assistents..." required>
+      <input id="m-tr-ass" value="${escapeHtml(meeting.assistents || '')}" placeholder="${escapeHtml(t('phFlatsAttending'))}" required>
       <div style="display:flex;gap:8px;justify-content:flex-end;">
         <button type="button" class="btn" data-call="closeModal">${escapeHtml(t('cancel'))}</button>
         <button type="submit" class="btn btn-primary">${escapeHtml(t('transferToActa'))}</button>

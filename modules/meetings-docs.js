@@ -83,9 +83,9 @@ function modalEntityDocs(tipusEntitat, idEntitat, title) {
           <label for="m-doc-file">${escapeHtml(t('uploadToDriveBtn'))}</label>
           <input id="m-doc-file" type="file" data-change-call="onDocFilePicked_" data-args='["$el"]'>
           <label for="m-doc-name">${escapeHtml(t('docNameLabel'))}</label>
-          <input id="m-doc-name" required placeholder="Ex: Pressupost ascensor">
+          <input id="m-doc-name" required placeholder="${escapeHtml(t('phDocName'))}">
           <label for="m-doc-url">${escapeHtml(t('docUrlLabel'))}</label>
-          <input id="m-doc-url" type="url" placeholder="https://drive.google.com/... (opcional si puges arxiu)">
+          <input id="m-doc-url" type="url" placeholder="${escapeHtml(t('phDocUrl'))}">
           <label for="m-doc-mov">${escapeHtml(t('bankMovLabel'))}</label>
           <select id="m-doc-mov">
             <option value="">--</option>

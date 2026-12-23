@@ -258,7 +258,7 @@ function renderMeetings_(res) {
     <div class="point-card" ${canReorder ? `data-punt-id="${escapeHtml(pt.idPunt)}" draggable="true"` : ''}>
       ${opts.showMeeting ? `<div class="point-card-meta" style="margin-bottom:4px;"><button type="button" class="btn btn-sm" style="padding:2px 8px;font-size:12px;" data-action="focus-meeting" data-id="${escapeHtml(r.idReunio)}">${icon('meetings')} ${escapeHtml(t('meetingOfLabel'))} ${escapeHtml(formatShortDate_(r.data))}</button></div>` : ''}
       <div class="point-card-header">
-        <div class="point-card-title">${canReorder ? `<span class="md-drag-handle" title="Arrossegar / Arrastrar">⋮⋮</span>` : ''}${opts.showMeeting ? '' : `${pt.ordre}. `}${escapeHtml(pt.titol)} ${pt.afegitEnReunio ? `<span class="badge badge-info">${escapeHtml(t('addedInMeetingBadge'))}</span>` : ''}</div>
+        <div class="point-card-title">${canReorder ? `<span class="md-drag-handle" title="${escapeHtml(t('dragHandleTitle'))}">⋮⋮</span>` : ''}${opts.showMeeting ? '' : `${pt.ordre}. `}${escapeHtml(pt.titol)} ${pt.afegitEnReunio ? `<span class="badge badge-info">${escapeHtml(t('addedInMeetingBadge'))}</span>` : ''}</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
           ${canReorder ? `
             <button type="button" class="btn btn-sm btn-icon" data-action="move-meeting-point" data-reunio="${escapeHtml(r.idReunio)}" data-punt="${escapeHtml(pt.idPunt)}" data-dir="-1" ${opts.idx === 0 ? 'disabled' : ''} aria-label="${escapeHtml(t('movePointUp'))}">${icon('chevron-up')}</button>
@@ -454,7 +454,7 @@ function renderMeetings_(res) {
       </div>` : '';
     const boardBar = res.isBoard ? `
       <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-        <h3 style="margin:0;">${escapeHtml(t('tabMeetings'))} (${reunions.length})</h3>
+        <h2 style="margin:0;">${escapeHtml(t('tabMeetings'))} (${reunions.length})</h2>
         <button type="button" class="btn btn-sm btn-primary" data-call="modalNewMeeting">${icon('plus')} ${escapeHtml(t('newMeetingBtn'))}</button>
       </div>` : '';
     tabHtml = guideHtml + neighbourNext + boardBar + (reunions.length === 0
@@ -465,7 +465,7 @@ function renderMeetings_(res) {
     tabHtml = guideHtml + `
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-          <h3 style="margin:0;">${escapeHtml(t('tabTopics'))} (${topicsList.length})</h3>
+          <h2 style="margin:0;">${escapeHtml(t('tabTopics'))} (${topicsList.length})</h2>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button type="button" class="btn btn-sm ${res.isBoard ? '' : 'btn-primary'}" data-call="modalNewTopic">${icon('plus')} ${escapeHtml(t('proposeTopic'))}</button>
             ${res.isBoard ? `<button type="button" class="btn btn-sm btn-primary" data-call="createConvFromSelectedTopics">${icon('meetings')} ${escapeHtml(t('createConvFromTopics'))}</button>` : ''}
@@ -611,7 +611,7 @@ function renderMeetings_(res) {
         </select>
       </div>
       <div class="card">
-        <h3 style="margin-top:0;">${icon('meetings')} ${escapeHtml(t('meetingsByYearTitle'))}</h3>
+        <h2 style="margin-top:0;">${icon('meetings')} ${escapeHtml(t('meetingsByYearTitle'))}</h2>
         ${meetingsYearsHtml}
       </div>`;
   }

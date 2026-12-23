@@ -152,7 +152,7 @@ function renderWorks_(res) {
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-          <h3 style="margin:0;">${t('worksRegistry')} (${filteredWorks.length})</h3>
+          <h2 style="margin:0;">${t('worksRegistry')} (${filteredWorks.length})</h2>
           ${years.length > 0 ? `
             <select aria-label="${escapeHtml(t('colYear'))}" data-change-call="onWorksYearChange_" data-args='["$el"]' style="width:auto;margin:0;min-height:34px;">
               <option value="ALL" ${window._wkYear === 'ALL' ? 'selected' : ''}>${escapeHtml(t('allYears'))}</option>
@@ -208,7 +208,7 @@ function renderWorks_(res) {
       }).join('')}</tbody></table></div>`}
       ${unlinkedActaHtml}
     </div>
-    <div class="card"><h3 style="margin-top:0;">${t('worksDriveDocs')}</h3>${renderTree(res.driveTree)}</div>`;
+    <div class="card"><h2 style="margin-top:0;">${t('worksDriveDocs')}</h2>${renderTree(res.driveTree)}</div>`;
 
   if (window._focusWorkId) {
     const targetRow = document.querySelector(`tr[data-work-id="${CSS.escape(window._focusWorkId)}"]`);

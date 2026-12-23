@@ -327,7 +327,7 @@ function renderRules_(res) {
     ${fileTabsHtml}
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
-        <h3 style="margin:0;">${icon('lock')} ${escapeHtml(activeFile ? activeFile.name : t('rulesAndNormativeTitle'))}</h3>
+        <h2 style="margin:0;">${icon('lock')} ${escapeHtml(activeFile ? activeFile.name : t('rulesAndNormativeTitle'))}</h2>
         ${activeFile && activeFile.url ? `<a class="btn btn-sm" href="${escapeHtml(safeUrl_(activeFile.url))}" target="_blank" rel="noopener">${escapeHtml(t('openInDriveBtn'))} ${icon('external-link')}</a>` : ''}
       </div>
       ${activeFile && showSearch ? `<div style="margin-bottom:12px;"><input type="search" id="rules-search-input" value="${escapeHtml(searchVal)}" placeholder="${escapeHtml(t('searchRulesPlaceholder'))}" data-input-call="filterRulesReader_" style="margin:0;"></div>` : ''}
@@ -336,7 +336,7 @@ function renderRules_(res) {
       </div>
     </div>
     <div class="card">
-      <h3 style="margin-top:0;">${icon('message')} ${escapeHtml(t('rulesProposalsTitle'))}</h3>
+      <h2 style="margin-top:0;">${icon('message')} ${escapeHtml(t('rulesProposalsTitle'))}</h2>
       <p style="font-size:13px;color:var(--muted);margin-top:0;">${escapeHtml(t('rulesProposalsDesc'))}</p>
       <form data-submit-call="submitRuleProposal_">
         <label for="rule-prop-title">${escapeHtml(t('ruleProposalTopicLabel'))}</label>
@@ -349,7 +349,7 @@ function renderRules_(res) {
       </form>
     </div>
     <div class="card">
-      <h3 style="margin-top:0;">${icon('meetings')} ${escapeHtml(t('sentProposalsTitle'))}</h3>
+      <h2 style="margin-top:0;">${icon('meetings')} ${escapeHtml(t('sentProposalsTitle'))}</h2>
       ${renderRulesProposalsHtml_(topics)}
     </div>`;
 
