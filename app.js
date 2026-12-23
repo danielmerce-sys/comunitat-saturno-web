@@ -194,11 +194,12 @@ function showToast(msg, type = 'info') {
   const txt = document.createElement('span');
   txt.textContent = msg;
   el.appendChild(txt);
-  el.classList.remove('hidden', 'toast-ok', 'toast-error');
+  el.classList.remove('hidden', 'toast-ok', 'toast-error', 'toast-sticky');
   clearTimeout(window._toastTimer);
-  if (type === 'error') {
-    // Els errors no desapareixen sols: es queden fins que la persona els tanca (WCAG 3.3.1 / 2.2.1).
-    el.classList.add('toast-error');
+  if (type === 'error' || type === 'warn') {
+    // Els errors i avisos (p. ex. «el correu no s'ha enviat») no desapareixen sols: es queden fins que la persona els tanca (WCAG 3.3.1 / 2.2.1).
+    el.classList.add('toast-sticky');
+    if (type === 'error') el.classList.add('toast-error');
     el.setAttribute('role', 'alert');
     const close = document.createElement('button');
     close.type = 'button';
@@ -520,26 +521,31 @@ function runCallAttr_(el, attr, e) {
     try { args = JSON.parse(raw); } catch (_err) { console.warn('data-args invàlid a', name); return; }
   }
   if (el.hasAttribute('data-prevent')) e.preventDefault();
-  if (el.dataset.busy === '1') return; // evita doble clic mentre l'acció anterior encara va
-  const result = window[name](...args.map(a => resolveCallArg_(a, el)));
-  markBusyWhilePending_(el, result);
+  runWithBusy_(el, name, () => window[name](...args.map(a => resolveCallArg_(a, el))));
 }
 
-// Si l'acció és asíncrona i el clic ve d'un botó, el deshabilita i mostra «Desant…» fins que acabi.
-function markBusyWhilePending_(el, result) {
+// Accions que només consulten o preparen alguna cosa: mostren «Carregant…» en lloc de «Desant…».
+const LOADING_ACTIONS_ = new Set(['debt-reminder-preview', 'mm-open', 'mm-refresh', 'loadTreasury', 'generateMyCert', 'doRequestCode']);
+
+// Executa una acció i, si és asíncrona, deshabilita el botó premut (o el d'enviar del formulari) i hi mostra
+// «Desant…» / «Carregant…» fins que acaba. Si l'acció ja gestiona el text del botó, no s'hi toca.
+function runWithBusy_(el, name, run) {
+  const btn = el.tagName === 'FORM' ? el.querySelector('button[type="submit"]') : el;
+  const origHtml = btn ? btn.innerHTML : '';
+  const result = run();
   if (!result || typeof result.then !== 'function') return;
-  if (el.tagName !== 'BUTTON' || !el.classList.contains('btn') || el.disabled) return;
-  const origHtml = el.innerHTML;
-  el.dataset.busy = '1';
-  el.disabled = true;
-  el.setAttribute('aria-busy', 'true');
-  el.textContent = t('saving');
+  if (!btn || btn.tagName !== 'BUTTON' || !btn.classList.contains('btn') || !btn.isConnected || btn.innerHTML !== origHtml) return;
+  const label = t(LOADING_ACTIONS_.has(name) ? 'loading' : 'saving');
+  const hadFocus = document.activeElement === btn;
+  const selfDisabled = btn.disabled; // l'acció ja el deshabilita i el torna a habilitar ella mateixa
+  if (!selfDisabled) btn.disabled = true;
+  btn.setAttribute('aria-busy', 'true');
+  btn.textContent = label;
   const restore = () => {
-    if (!el.isConnected) return;
-    el.disabled = false;
-    el.removeAttribute('aria-busy');
-    delete el.dataset.busy;
-    el.innerHTML = origHtml;
+    btn.removeAttribute('aria-busy');
+    if (btn.textContent === label) btn.innerHTML = origHtml;
+    if (!selfDisabled) btn.disabled = false;
+    if (hadFocus && btn.isConnected && document.activeElement === document.body) btn.focus();
   };
   result.then(restore, restore);
 }
@@ -583,7 +589,7 @@ document.addEventListener('click', (e) => {
   if (fn) {
     if (el.dataset.preventDefault !== 'false') e.preventDefault();
     if (el.dataset.stopPropagation === 'true') e.stopPropagation();
-    fn(el, e);
+    runWithBusy_(el, el.dataset.action, () => fn(el, e));
   }
 });
 
@@ -599,7 +605,7 @@ document.addEventListener('submit', (e) => {
   const fn = window.APP_ACTIONS[el.dataset.action];
   if (fn) {
     e.preventDefault();
-    fn(el, e);
+    runWithBusy_(el, el.dataset.action, () => fn(el, e));
   }
 });
 

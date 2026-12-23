@@ -953,7 +953,8 @@ textarea:disabled {
 
 /* Toast semantic variants */
 .toast.toast-ok { background: var(--success); color: #ffffff; }
-.toast.toast-error { background: var(--danger); color: var(--on-danger); display: flex; align-items: center; gap: 12px; }
+.toast.toast-error { background: var(--danger); color: var(--on-danger); }
+.toast.toast-sticky { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .toast-close { background: transparent; border: 0; color: inherit; font-size: 22px; line-height: 1; min-width: 44px; min-height: 44px; margin: -12px -12px -12px 0; cursor: pointer; }
 .toast-close:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
 
