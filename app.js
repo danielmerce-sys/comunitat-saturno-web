@@ -190,12 +190,28 @@ function invalidateCaches_(sections, opts) {
 
 function showToast(msg, type = 'info') {
   const el = document.getElementById('toast');
-  el.textContent = msg;
+  el.textContent = '';
+  const txt = document.createElement('span');
+  txt.textContent = msg;
+  el.appendChild(txt);
   el.classList.remove('hidden', 'toast-ok', 'toast-error');
-  if (type === 'ok') el.classList.add('toast-ok');
-  else if (type === 'error') el.classList.add('toast-error');
   clearTimeout(window._toastTimer);
-  window._toastTimer = setTimeout(() => el.classList.add('hidden'), type === 'error' ? 6500 : 4500);
+  if (type === 'error') {
+    // Els errors no desapareixen sols: es queden fins que la persona els tanca (WCAG 3.3.1 / 2.2.1).
+    el.classList.add('toast-error');
+    el.setAttribute('role', 'alert');
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'toast-close';
+    close.textContent = '\u00d7';
+    close.setAttribute('aria-label', t('closeNotice'));
+    close.addEventListener('click', () => el.classList.add('hidden'));
+    el.appendChild(close);
+  } else {
+    el.setAttribute('role', 'status');
+    if (type === 'ok') el.classList.add('toast-ok');
+    window._toastTimer = setTimeout(() => el.classList.add('hidden'), 4500);
+  }
 }
 
 function escapeHtml(str) {
@@ -504,7 +520,28 @@ function runCallAttr_(el, attr, e) {
     try { args = JSON.parse(raw); } catch (_err) { console.warn('data-args invàlid a', name); return; }
   }
   if (el.hasAttribute('data-prevent')) e.preventDefault();
-  window[name](...args.map(a => resolveCallArg_(a, el)));
+  if (el.dataset.busy === '1') return; // evita doble clic mentre l'acció anterior encara va
+  const result = window[name](...args.map(a => resolveCallArg_(a, el)));
+  markBusyWhilePending_(el, result);
+}
+
+// Si l'acció és asíncrona i el clic ve d'un botó, el deshabilita i mostra «Desant…» fins que acabi.
+function markBusyWhilePending_(el, result) {
+  if (!result || typeof result.then !== 'function') return;
+  if (el.tagName !== 'BUTTON' || !el.classList.contains('btn') || el.disabled) return;
+  const origHtml = el.innerHTML;
+  el.dataset.busy = '1';
+  el.disabled = true;
+  el.setAttribute('aria-busy', 'true');
+  el.textContent = t('saving');
+  const restore = () => {
+    if (!el.isConnected) return;
+    el.disabled = false;
+    el.removeAttribute('aria-busy');
+    delete el.dataset.busy;
+    el.innerHTML = origHtml;
+  };
+  result.then(restore, restore);
 }
 
 // Imita la propagació dels antics onclick/onchange inline: s'executen els elements de dins cap a fora.
