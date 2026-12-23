@@ -24,6 +24,7 @@ registerActions({
   'delete-meeting': (el) => runDeleteMeeting(el.dataset.reunio),
   'focus-meeting': (el) => focusMeeting(el.dataset.id),
   'focus-followup': (el) => focusFollowUp(el.dataset.punt),
+  'focus-followup-pending': (el) => focusFollowUp(el.dataset.punt, 'PENDING'),
   'submit-edit-topic': (el) => submitEditTopic(el.dataset.id, el.dataset.source),
   'submit-edit-meeting': (el) => submitEditMeeting(el.dataset.reunio),
   'submit-edit-point': (el) => submitEditPoint(el.dataset.reunio, el.dataset.punt),
@@ -47,6 +48,12 @@ async function loadMeetings() {
 
 function invalidateMeetingsCache_() {
   invalidateCaches_(['meetings', 'dashboard', 'works']);
+}
+
+/** Punts aprovats amb actuació encara sense resoldre («No fet» només compta com a resolt si té motiu). */
+function pendingFollowUps_(r) {
+  return (r.punts || []).filter(p => p.decisio === 'Aprovat' && p.requereixActuacio &&
+    !(p.estatExecucio === 'Fet' || (p.estatExecucio === 'No fet' && String(p.motiuNoFet || '').trim())));
 }
 
 function recalcMeetingStats_(r) {
@@ -327,8 +334,15 @@ function renderMeetings_(res) {
       here = t('hereActaDraft'); text = t('nextStepActaDraft');
       btn = `<button type="button" class="btn btn-primary btn-block" data-action="approve-acta" data-reunio="${id}">${icon('lock')} ${escapeHtml(t('approveAndSendActaBtn'))}</button>`;
     } else if (r.estat === 'Acta_Aprovada') {
-      here = t('hereActaApproved'); text = t('nextStepClose');
-      btn = `<button type="button" class="btn btn-primary btn-block" data-action="close-meeting" data-reunio="${id}">${icon('lock')} ${escapeHtml(t('closeMeetingBtn'))}</button>`;
+      // Es pot tancar només amb tot resolt (mateixa regla que fl_close_meeting al servidor).
+      const pending = pendingFollowUps_(r);
+      if (pending.length) {
+        here = t('hereFollowUp'); text = t('nextStepFollowUp').replace('{n}', pending.length);
+        btn = `<button type="button" class="btn btn-primary btn-block" data-action="focus-followup-pending" data-punt="${escapeHtml(pending[0].idPunt)}">${icon('works')} ${escapeHtml(t('goFollowUpBtn'))}</button>`;
+      } else {
+        here = t('hereAllResolved'); text = t('nextStepClose');
+        btn = `<button type="button" class="btn btn-primary btn-block" data-action="close-meeting" data-reunio="${id}">${icon('lock')} ${escapeHtml(t('closeMeetingBtn'))}</button>`;
+      }
     } else {
       return '';
     }
@@ -656,9 +670,9 @@ function renderMeetings_(res) {
 }
 
 /** Des d'un punt aprovat de l'acta, salta al seu seguiment (pestanya 3). */
-function focusFollowUp(idPunt) {
+function focusFollowUp(idPunt, filter = 'ALL') {
   window._mtTab = 'ACORDS';
-  window._mtCompFilter = 'ALL';
+  window._mtCompFilter = filter;
   window._focusPointId = idPunt;
   if (window.STATE.cache.meetings) renderMeetings_(window.STATE.cache.meetings);
   else navigate('meetings');
