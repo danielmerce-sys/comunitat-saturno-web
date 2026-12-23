@@ -106,7 +106,7 @@ function renderDashboard_(res) {
 
   const showPinBanner = (window._otpRequested || s.hasPassword === false || s.hasPin === false) && !window._pinBannerDismissed;
 
-  document.getElementById('main-content').innerHTML = `
+  document.getElementById('main-content').innerHTML = `<div class="dash">
     ${toolbarHtml_(t('navDashboard'))}
 
     ${showPinBanner ? `
@@ -299,7 +299,8 @@ function renderDashboard_(res) {
             ${cards.join('')}
           </div>
         </div>`;
-    })()}`;
+    })()}
+    </div>`;
 }
 
 

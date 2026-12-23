@@ -1243,3 +1243,21 @@ tr.drag-row-over-bottom td { box-shadow: inset 0 -2px 0 0 var(--primary); }
 .mm-foot-2 { flex-direction: row; }
 .mm-foot-2 .mm-big { flex: 1; }
 .mm-big { min-height: 48px; font-size: 15px; justify-content: center; }
+
+/* Mòbil: lletra i botons més còmodes (A11, A12) i Tauler amb els 4 quadres compactes, de dos en dos (U9) */
+@media (max-width: 768px) {
+  .kpi-label, .kpi-sub, label, .btn-sm, .point-card-meta, .doc-link-meta, .topbar-sub,
+  .stepper, .progress-label, .chart-legend, .profile-dd-email { font-size: 14px; }
+  .btn-sm { min-height: 44px; padding: 8px 16px; }
+  .btn-icon.btn-sm { min-width: 44px; }
+  .btn-quota-cell { min-height: 44px; }
+  .mm-step, .mm-seg { font-size: 14px; }
+  .bar-lbl { font-size: 12px; }
+  .dash > .grid-kpi { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .dash > .grid-kpi .card { padding: 12px; }
+  .dash > .grid-kpi .kpi-val { font-size: 20px; }
+  .dash > .grid-kpi .kpi-icon { width: 28px; height: 28px; }
+}
+@media (max-width: 340px) {
+  .dash > .grid-kpi .kpi-val { font-size: 17px; white-space: nowrap; }
+}
