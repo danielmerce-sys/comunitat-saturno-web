@@ -23,6 +23,7 @@ registerActions({
   'modal-edit-meeting': (el) => modalEditMeeting(el.dataset.reunio),
   'delete-meeting': (el) => runDeleteMeeting(el.dataset.reunio),
   'focus-meeting': (el) => focusMeeting(el.dataset.id),
+  'focus-followup': (el) => focusFollowUp(el.dataset.punt),
   'submit-edit-topic': (el) => submitEditTopic(el.dataset.id, el.dataset.source),
   'submit-edit-meeting': (el) => submitEditMeeting(el.dataset.reunio),
   'submit-edit-point': (el) => submitEditPoint(el.dataset.reunio, el.dataset.punt),
@@ -256,7 +257,7 @@ function renderMeetings_(res) {
     const docsCount = (pt.docs || []).length;
     const overdue = isApprovedActa && pt.decisio === 'Aprovat' && pt.requereixActuacio && pt.estatExecucio !== 'Fet' && pt.dataLimit && pt.dataLimit < todayIso;
     return `
-    <div class="point-card" ${canReorder ? `data-punt-id="${escapeHtml(pt.idPunt)}" draggable="true"` : ''}>
+    <div class="point-card" data-pt="${escapeHtml(pt.idPunt)}" ${canReorder ? `data-punt-id="${escapeHtml(pt.idPunt)}" draggable="true"` : ''}>
       ${opts.showMeeting ? `<div class="point-card-meta" style="margin-bottom:4px;"><button type="button" class="btn btn-sm" style="padding:2px 8px;font-size:12px;" data-action="focus-meeting" data-id="${escapeHtml(r.idReunio)}">${icon('meetings')} ${escapeHtml(t('meetingOfLabel'))} ${escapeHtml(formatShortDate_(r.data))}</button></div>` : ''}
       <div class="point-card-header">
         <div class="point-card-title">${canReorder ? `<span class="md-drag-handle" title="${escapeHtml(t('dragHandleTitle'))}">⋮⋮</span>` : ''}${opts.showMeeting ? '' : `${pt.ordre}. `}${escapeHtml(pt.titol)} ${pt.afegitEnReunio ? `<span class="badge badge-info">${escapeHtml(t('addedInMeetingBadge'))}</span>` : ''}</div>
@@ -292,6 +293,7 @@ function renderMeetings_(res) {
             data-action="toggle-point-done" data-punt="${escapeHtml(pt.idPunt)}" data-next="${pt.estatExecucio === 'Fet' ? 'Pendent' : 'Fet'}">
             ${pt.estatExecucio === 'Fet' ? icon('check-circle') + ' ' + escapeHtml(t('doneLabel')) : icon('check') + ' ' + escapeHtml(t('markDoneBtn'))}
           </button>` : '')}
+        ${!opts.showMeeting && isApprovedActa && pt.decisio === 'Aprovat' && pt.requereixActuacio ? `<button type="button" class="btn btn-sm" data-action="focus-followup" data-punt="${escapeHtml(pt.idPunt)}">${icon('works')} ${escapeHtml(t('viewFollowUpBtn'))}</button>` : ''}
         ${res.isBoard || docsCount > 0 ? `<button type="button" class="btn btn-sm" data-ent-type="Punt_Reunio" data-ent-id="${escapeHtml(pt.idPunt)}" data-ent-title="${escapeHtml(pt.titol)}" data-call="modalEntityDocs" data-args='["$ds.entType","$ds.entId","$ds.entTitle"]' aria-label="${escapeHtml(t('docsLinked'))} (${docsCount})">
           ${icon('paperclip')} ${docsCount > 0 ? `${escapeHtml(t('docsLinked'))} (${docsCount})` : ''}
         </button>` : ''}
@@ -634,6 +636,15 @@ function renderMeetings_(res) {
 
   if (res.isBoard) initMeetingsDragDrop_();
 
+  if (window._focusPointId) {
+    const targetPt = document.querySelector(`[data-pt="${CSS.escape(window._focusPointId)}"]`);
+    if (targetPt) {
+      targetPt.classList.add('row-highlight');
+      setTimeout(() => targetPt.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
+    }
+    window._focusPointId = null;
+  }
+
   if (window._focusMeetingId) {
     const targetMeeting = document.querySelector(`details[data-meeting-id="${CSS.escape(window._focusMeetingId)}"]`);
     if (targetMeeting) {
@@ -642,6 +653,15 @@ function renderMeetings_(res) {
     }
     window._focusMeetingId = null;
   }
+}
+
+/** Des d'un punt aprovat de l'acta, salta al seu seguiment (pestanya 3). */
+function focusFollowUp(idPunt) {
+  window._mtTab = 'ACORDS';
+  window._mtCompFilter = 'ALL';
+  window._focusPointId = idPunt;
+  if (window.STATE.cache.meetings) renderMeetings_(window.STATE.cache.meetings);
+  else navigate('meetings');
 }
 
 function focusMeeting(idReunio) {

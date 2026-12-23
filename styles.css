@@ -1041,6 +1041,7 @@ tr.row-highlight {
   color: var(--on-primary-container);
 }
 tr.row-highlight td { font-weight: 600; }
+.point-card.row-highlight { outline: 2px solid var(--primary); }
 
 /* Meeting workflow stepper */
 .stepper {
