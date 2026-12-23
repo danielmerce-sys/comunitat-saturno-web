@@ -1,6 +1,14 @@
 // Accions de l'API (Supabase) — Reunions, convocatòries, actes, temes pendents i seguiment.
 // Es carrega després de supabase-api.js, que defineix SUPABASE_ACTIONS i les funcions comunes.
 // Partit de supabase-api.js sense canvis de lògica (auditoria fase 3).
+// Si fa poc que s'ha enviat un correu d'aquest tipus per a la reunió, llança EMAIL_RECENT
+// (la pantalla demana confirmació i torna a cridar amb forceEmail). El servidor ho torna a comprovar.
+async function assertNoRecentEmail_(kind, idReunio, force) {
+  if (force) return;
+  const r = await callSyncDriveEdge_({ action: 'email_recent', kind, idReunio });
+  if (r && r.recent) throw new Error('EMAIL_RECENT');
+}
+
 Object.assign(SUPABASE_ACTIONS, {
   async getMeetingsData() {
     const prof = await getCurrentSessionProfile();
@@ -304,6 +312,9 @@ Object.assign(SUPABASE_ACTIONS, {
     const idReunio = typeof payload === 'string' ? payload : payload.idReunio;
     const motiuCanvi = typeof payload === 'object' ? (payload.motiuCanvi || '') : '';
     const sendEmail = typeof payload === 'object' ? (payload.sendEmail !== false) : true;
+    const forceEmail = typeof payload === 'object' && payload.forceEmail === true;
+    // Abans de desar res: si ja s'ha enviat fa poc, es demana confirmació (EMAIL_RECENT).
+    if (sendEmail) await assertNoRecentEmail_('convocatoria', idReunio, forceEmail);
 
     const data = await SUPABASE_ACTIONS.getMeetingsData();
     const m = data.reunions.find(r => r.idReunio === idReunio);
@@ -368,6 +379,7 @@ Object.assign(SUPABASE_ACTIONS, {
       fileName: docTitle,
       htmlContent,
       sendEmail: withEmail,
+      force: forceEmail,
       emailSubject,
       emailHtml
     });
@@ -398,8 +410,8 @@ Object.assign(SUPABASE_ACTIONS, {
     if (sendEmail) {
       try {
         email = (await publishConv(true)).email;
-      } catch (_e) {
-        throw new Error('EMAIL_NOT_SENT');
+      } catch (e) {
+        throw new Error(e && e.message === 'EMAIL_RECENT' ? 'EMAIL_RECENT' : 'EMAIL_NOT_SENT');
       }
     }
     return { ok: true, versio: nextVersio, doc: edgeRes.doc, email };
@@ -429,6 +441,9 @@ Object.assign(SUPABASE_ACTIONS, {
   async finalizeMeetingAndGenerateActa(_token, payload) {
     const sb = getSupabase();
     const idReunio = payload.idReunio;
+    if (payload.approveImmediately && payload.sendEmail) {
+      await assertNoRecentEmail_('acta', idReunio, payload.forceEmail === true);
+    }
     if (Array.isArray(payload.decisions) && payload.decisions.length > 0) {
       await SUPABASE_ACTIONS.updatePointDecisionsBatch(_token, payload.decisions);
     }
@@ -511,6 +526,7 @@ Object.assign(SUPABASE_ACTIONS, {
 
     // F4.2: primer el document, després l'estat de la reunió i dels temes, i al final el correu.
     const wantEmail = Boolean(isFinal && payload.sendEmail);
+    const forceEmail = payload.forceEmail === true;
     const publishActa = (withEmail) => callSyncDriveEdge_({
       action: 'publish_meeting_doc',
       kind: 'acta',
@@ -518,6 +534,7 @@ Object.assign(SUPABASE_ACTIONS, {
       fileName: docTitle,
       htmlContent,
       sendEmail: withEmail,
+      force: forceEmail,
       emailSubject,
       emailHtml
     });
@@ -560,8 +577,8 @@ Object.assign(SUPABASE_ACTIONS, {
     if (wantEmail) {
       try {
         email = (await publishActa(true)).email;
-      } catch (_e) {
-        throw new Error('EMAIL_NOT_SENT');
+      } catch (e) {
+        throw new Error(e && e.message === 'EMAIL_RECENT' ? 'EMAIL_RECENT' : 'EMAIL_NOT_SENT');
       }
     }
     return { ok: true, doc: edgeRes.doc, email };
@@ -575,11 +592,12 @@ Object.assign(SUPABASE_ACTIONS, {
     });
   },
 
-  async approveActa(_token, idReunio, sendEmail = true) {
+  async approveActa(_token, idReunio, sendEmail = true, forceEmail = false) {
     return SUPABASE_ACTIONS.finalizeMeetingAndGenerateActa(_token, {
       idReunio,
       approveImmediately: true,
-      sendEmail: Boolean(sendEmail)
+      sendEmail: Boolean(sendEmail),
+      forceEmail: Boolean(forceEmail)
     });
   },
 

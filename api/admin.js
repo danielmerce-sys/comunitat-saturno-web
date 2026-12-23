@@ -160,7 +160,7 @@ Object.assign(SUPABASE_ACTIONS, {
 
   // M4: recordatori de deute. Sense send:true només torna la vista prèvia (res s'envia).
   async debtReminder(_token, payload) {
-    return callSyncDriveEdge_({ action: 'debt_reminder', pis: payload.pis, items: payload.items, total: payload.total, send: payload.send === true });
+    return callSyncDriveEdge_({ action: 'debt_reminder', pis: payload.pis, items: payload.items, total: payload.total, send: payload.send === true, force: payload.force === true });
   },
 
   async adminResetPassword(_token, payload) {

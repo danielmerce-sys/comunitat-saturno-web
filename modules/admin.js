@@ -216,14 +216,21 @@ async function debtReminderPreview(pis) {
 }
 
 function debtReminderSend(pis) {
-  openConfirmModal(t('reminderConfirm'), async () => {
-    try {
-      const res = await callApi('debtReminder', window.STATE.token, { ...debtPayloadFor_(pis), send: true });
-      showToast(res.sent ? t('reminderSent') : tErr(res.error || 'ERROR'), res.sent ? 'ok' : 'error');
-    } catch (err) {
-      showToast(tErr(err.message), 'error');
+  openConfirmModal(t('reminderConfirm'), () => doDebtReminderSend_(pis, false), false);
+}
+
+async function doDebtReminderSend_(pis, force) {
+  try {
+    const res = await callApi('debtReminder', window.STATE.token, { ...debtPayloadFor_(pis), send: true, force });
+    showToast(res.sent ? t('reminderSent') : tErr(res.error || 'ERROR'), res.sent ? 'ok' : 'error');
+  } catch (err) {
+    if (err.message === 'EMAIL_RECENT') {
+      // Es posposa perquè el modal de confirmació anterior acabi de tancar-se.
+      setTimeout(() => openConfirmModal(t('reminderRecentConfirm'), () => doDebtReminderSend_(pis, true), false), 80);
+      return;
     }
-  }, false);
+    showToast(tErr(err.message), 'error');
+  }
 }
 
 async function toggleAlCorrent(rowNumber) {

@@ -31,13 +31,25 @@ function modalSendConvocatoria(idReunio, isResend) {
     </form>`);
 }
 
+// Si l'error és EMAIL_RECENT (ja s'ha enviat fa poc), demana confirmació i reintenta amb força.
+function askResendIfRecent_(err, retry) {
+  if (!err || err.message !== 'EMAIL_RECENT') return false;
+  // Es posposa un instant perquè el modal de confirmació que l'ha cridat acabi de tancar-se abans.
+  setTimeout(() => openConfirmModal(t('emailRecentConfirm'), retry, false), 80);
+  return true;
+}
+
 async function submitSendConvocatoria(idReunio) {
   const reasonEl = document.getElementById('m-conv-reason');
   const motiuCanvi = reasonEl ? reasonEl.value.trim() : '';
   const sendEmail = document.getElementById('m-conv-email').checked;
+  return doSendConvocatoria_(idReunio, motiuCanvi, sendEmail, false);
+}
+
+async function doSendConvocatoria_(idReunio, motiuCanvi, sendEmail, forceEmail) {
   setModalBusy(true);
   try {
-    const res = await callApi('sendConvocatoria', window.STATE.token, { idReunio, motiuCanvi, sendEmail });
+    const res = await callApi('sendConvocatoria', window.STATE.token, { idReunio, motiuCanvi, sendEmail, forceEmail });
     closeModal();
     if (res && res.email && res.email.sent) {
       showToast(`${t('convCreated')} · ${t('emailSentOk')}`, 'ok');
@@ -52,6 +64,7 @@ async function submitSendConvocatoria(idReunio) {
     invalidateMeetingsCache_();
     navigate('meetings', true);
   } catch (err) {
+    if (askResendIfRecent_(err, () => doSendConvocatoria_(idReunio, motiuCanvi, sendEmail, true))) return;
     setModalBusy(false);
     showModalError(tErr(err.message));
   }
@@ -317,7 +330,7 @@ function updateQuorumCounter_() {
   badge.textContent = `${t('quorumSummary')}: ${pres + rep}/${rows.length} (${pres} ${t('presentLabel')}, ${rep} ${t('representedLabel')})`;
 }
 
-async function submitFinalizeMeeting(idReunio) {
+async function submitFinalizeMeeting(idReunio, forceEmail = false) {
   const btn = document.getElementById('mr-submit-btn');
   if (btn) btn.disabled = true;
 
@@ -366,7 +379,8 @@ async function submitFinalizeMeeting(idReunio) {
       decisions,
       reopenDeferredTopics: document.getElementById('mr-reopen-def').checked,
       approveImmediately: document.getElementById('mr-approve-now').checked,
-      sendEmail: document.getElementById('mr-send-email').checked
+      sendEmail: document.getElementById('mr-send-email').checked,
+      forceEmail
     });
     clearRoomDraft_(idReunio);
     window._activeMeetingRoomId = null;
@@ -383,6 +397,7 @@ async function submitFinalizeMeeting(idReunio) {
     navigate('meetings', true);
   } catch (err) {
     if (btn) btn.disabled = false;
+    if (askResendIfRecent_(err, () => submitFinalizeMeeting(idReunio, true))) return;
     onGasError(err);
   }
 }
@@ -499,10 +514,14 @@ async function submitTransferActa(idReunio) {
 }
 
 function runApproveActa(btn, idReunio) {
-  openConfirmModal(t('confirmApproveActa'), async () => {
+  openConfirmModal(t('confirmApproveActa'), () => doApproveActa_(btn, idReunio, false), false);
+}
+
+async function doApproveActa_(btn, idReunio, forceEmail) {
+  {
     if (btn) btn.disabled = true;
     try {
-      const res = await callApi('approveActa', window.STATE.token, idReunio, true);
+      const res = await callApi('approveActa', window.STATE.token, idReunio, true, forceEmail);
       if (res && res.email && res.email.sent) {
         showToast(`${t('savedOk')} · ${t('emailSentOk')}`, 'ok');
       } else if (res && res.email && res.email.error === 'GMAIL_SCOPE_MISSING') {
@@ -517,9 +536,10 @@ function runApproveActa(btn, idReunio) {
       navigate('meetings', true);
     } catch (err) {
       if (btn) btn.disabled = false;
+      if (askResendIfRecent_(err, () => doApproveActa_(btn, idReunio, true))) return;
       onGasError(err);
     }
-  }, false);
+  }
 }
 
 /** Un únic accés per celebrar la reunió: pantalla de mòbil si és estreta, sala ampla si no. */
